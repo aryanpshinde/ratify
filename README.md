@@ -12,7 +12,7 @@ Client delivery portal for freelancers and small agencies — clients, projects,
 
 </div>
 
-![Ratify admin dashboard with stat cards and recently updated projects](docs/screenshots/dashboard.jpg)
+![Ratify admin dashboard with stat cards and projects grouped by status](docs/screenshots/dashboard.jpg)
 
 **Contents** — [How it works](#how-it-works) · [Admin side](#admin-side) · [Client side](#client-side) · [More screens](#more-screens) · [Tech stack](#tech-stack) · [Architecture](#architecture) · [Repository structure](#repository-structure) · [Getting started](#getting-started) · [License](#license)
 
