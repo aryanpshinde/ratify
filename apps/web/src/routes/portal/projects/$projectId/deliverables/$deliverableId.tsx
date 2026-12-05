@@ -3,6 +3,8 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { canReceiveFeedback } from '@ratify/shared';
 import { usePortalDeliverable } from '@/hooks/portal/use-portal-deliverable';
+import { ApiError } from '@/lib/api';
+import { QueryError } from '@/components/query-error';
 import { usePortalProject } from '@/hooks/portal/use-portal-project';
 import { usePortalDownloadVersion } from '@/hooks/portal/use-portal-version-download';
 import { usePortalFeedback } from '@/hooks/portal/use-portal-feedback';
@@ -45,7 +47,14 @@ function PortalDeliverableDetailSkeleton() {
 function PortalDeliverableDetailPage() {
   const { deliverableId, projectId } = Route.useParams();
   const navigate = useNavigate();
-  const { data: deliverable, isPending, isError } = usePortalDeliverable(deliverableId);
+  const {
+    data: deliverable,
+    isPending,
+    isError,
+    error,
+    isFetching,
+    refetch,
+  } = usePortalDeliverable(deliverableId);
   const { data: project } = usePortalProject(projectId);
   const downloadVersion = usePortalDownloadVersion();
   const feedback = usePortalFeedback(deliverableId);
@@ -61,6 +70,16 @@ function PortalDeliverableDetailPage() {
   if (isPending) return <PortalDeliverableDetailSkeleton />;
 
   if (isError || !deliverable) {
+    if (isError && !(error instanceof ApiError && error.status === 404)) {
+      return (
+        <QueryError
+          title="This deliverable could not be loaded"
+          description="Something went wrong on our end. Try again in a moment."
+          onRetry={() => refetch()}
+          isRetrying={isFetching}
+        />
+      );
+    }
     return (
       <div className="flex flex-col items-center justify-center py-24">
         <p className="text-body text-muted-foreground">Deliverable not available.</p>
@@ -82,7 +101,7 @@ function PortalDeliverableDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumb className="hidden lg:block">
+      <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink
@@ -97,13 +116,14 @@ function PortalDeliverableDetailPage() {
             <BreadcrumbLink
               render={<Link to="/portal/projects/$projectId" params={{ projectId }} />}
               className={cn('max-w-48 truncate', linkFocusRing)}
+              title={project?.title}
             >
               {project?.title ?? 'Project'}
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>{deliverable.title}</BreadcrumbPage>
+            <BreadcrumbPage title={deliverable.title}>{deliverable.title}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
@@ -116,22 +136,23 @@ function PortalDeliverableDetailPage() {
           <Tooltip>
             <TooltipTrigger
               render={
-                <Button variant="ghost" size="icon-sm" aria-label="Back to project">
+                <Button variant="ghost" size="sm" aria-label="Back to project">
                   <ArrowLeft />
+                  <span className="hidden sm:inline">Back</span>
                 </Button>
               }
             />
             <TooltipContent>Back to project</TooltipContent>
           </Tooltip>
         </Link>
-        <h2 className="min-w-0 flex-1 basis-48 break-words text-h1 text-foreground">
+        <h1 className="min-w-0 flex-1 basis-48 break-words text-h1 text-foreground">
           {deliverable.title}
-        </h2>
+        </h1>
         <DeliverableStatusBadge status={deliverable.status} />
       </div>
 
       {deliverable.description && (
-        <Card className="noise-overlay">
+        <Card>
           <CardHeader>
             <CardTitle className="text-h3">Description</CardTitle>
           </CardHeader>
@@ -141,9 +162,9 @@ function PortalDeliverableDetailPage() {
         </Card>
       )}
 
-      <Card className="noise-overlay">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-h3">Version History</CardTitle>
+          <CardTitle className="text-h3">Version history</CardTitle>
         </CardHeader>
         <CardContent>
           <DeliverableVersionsList
@@ -154,7 +175,24 @@ function PortalDeliverableDetailPage() {
         </CardContent>
       </Card>
 
-      <Card className="noise-overlay">
+      {reviewInProgress && (
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button
+            variant="outline"
+            disabled={rejectDeliverable.isPending}
+            onClick={() => setDecision('reject')}
+          >
+            <ThumbsDown />
+            Reject
+          </Button>
+          <Button disabled={approveDeliverable.isPending} onClick={() => setDecision('approve')}>
+            <ThumbsUp />
+            Approve
+          </Button>
+        </div>
+      )}
+
+      <Card>
         <CardHeader>
           <CardTitle className="text-h3">Feedback</CardTitle>
           {!reviewInProgress && (
@@ -185,6 +223,7 @@ function PortalDeliverableDetailPage() {
             threads={threads}
             feedPending={feedback.isPending}
             feedError={feedback.isError}
+            onRetryFeed={() => feedback.refetch()}
             hasNextPage={feedback.hasNextPage}
             isFetchingNextPage={feedback.isFetchingNextPage}
             fetchNextPage={feedback.fetchNextPage}
@@ -193,27 +232,7 @@ function PortalDeliverableDetailPage() {
                 No feedback yet. Comments and decisions will appear here.
               </p>
             }
-          >
-            {reviewInProgress && (
-              <div className="flex flex-wrap justify-end gap-2 border-t border-border-subtle pt-4">
-                <Button
-                  variant="outline"
-                  disabled={rejectDeliverable.isPending}
-                  onClick={() => setDecision('reject')}
-                >
-                  <ThumbsDown />
-                  Reject
-                </Button>
-                <Button
-                  disabled={approveDeliverable.isPending}
-                  onClick={() => setDecision('approve')}
-                >
-                  <ThumbsUp />
-                  Approve
-                </Button>
-              </div>
-            )}
-          </FeedbackSection>
+          />
         </CardContent>
       </Card>
 

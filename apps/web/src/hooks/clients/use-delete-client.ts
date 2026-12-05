@@ -1,4 +1,4 @@
-import { ApiError, apiFetch } from '@/lib/api';
+import { apiFetch, apiErrorMessage } from '@/lib/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -15,11 +15,10 @@ export function useDeleteClient() {
     mutationFn: deleteClient,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
-      toast.success('Deleted client successfully');
+      toast.success('Client deleted');
     },
     onError: (error) => {
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to delete client. Please try again';
+      const message = apiErrorMessage(error, 'Failed to delete client. Try again');
       toast.error('Failed to delete client', {
         description: message,
       });

@@ -1,3 +1,5 @@
+import { and, inArray, sql } from 'drizzle-orm';
+import { db } from '../db/index.js';
 import { deliverables, deliverableVersions } from '../db/schema.js';
 
 export const deliverableColumns = {
@@ -36,26 +38,58 @@ export function assembleDeliverableList<
   Version extends DeliverableListVersion,
 >(
   rows: Row[],
-  versions: Version[],
+  latestVersions: Version[],
+  counts: Map<string, number>,
 ): (Row & { versionCount: number; latestVersion: Version | null })[] {
   const latestByDeliverable = new Map<string, Version>();
-  for (const version of versions) {
+  for (const version of latestVersions) {
     if (!latestByDeliverable.has(version.deliverableId)) {
       latestByDeliverable.set(version.deliverableId, version);
     }
   }
 
-  const countByDeliverable = new Map<string, number>();
-  for (const version of versions) {
-    countByDeliverable.set(
-      version.deliverableId,
-      (countByDeliverable.get(version.deliverableId) ?? 0) + 1,
-    );
-  }
-
   return rows.map((row) => ({
     ...row,
-    versionCount: countByDeliverable.get(row.id) ?? 0,
+    versionCount: counts.get(row.id) ?? 0,
     latestVersion: latestByDeliverable.get(row.id) ?? null,
   }));
+}
+
+// Fetches only each deliverable's list-relevant rows: one aggregate pass
+// for counts/maxima, then the latest version row per deliverable. The full
+// version history stays on the detail endpoint.
+export async function loadVersionCountsAndLatest(deliverableIds: string[]) {
+  if (deliverableIds.length === 0) {
+    return { latestVersions: [] as never[], counts: new Map<string, number>() };
+  }
+
+  const stats = await db
+    .select({
+      deliverableId: deliverableVersions.deliverableId,
+      count: sql<number>`count(*)::int`,
+      maxVersion: sql<number>`max(${deliverableVersions.versionNumber})`,
+    })
+    .from(deliverableVersions)
+    .where(inArray(deliverableVersions.deliverableId, deliverableIds))
+    .groupBy(deliverableVersions.deliverableId);
+
+  const counts = new Map(stats.map((s) => [s.deliverableId, s.count]));
+  const maxByDeliverable = new Map(stats.map((s) => [s.deliverableId, s.maxVersion]));
+  const maxValues = [...new Set(stats.map((s) => s.maxVersion))];
+
+  const candidates = await db
+    .select({ ...versionColumns })
+    .from(deliverableVersions)
+    .where(
+      and(
+        inArray(deliverableVersions.deliverableId, deliverableIds),
+        inArray(deliverableVersions.versionNumber, maxValues),
+      ),
+    );
+
+  const latestVersions = candidates.filter(
+    (v) => maxByDeliverable.get(v.deliverableId) === v.versionNumber,
+  );
+
+  return { latestVersions, counts };
 }

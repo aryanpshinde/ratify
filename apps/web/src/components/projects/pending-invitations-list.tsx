@@ -1,11 +1,9 @@
 import { useState } from 'react';
-import { Link, Check, Ban } from 'lucide-react';
-import { toast } from 'sonner';
+import { Ban } from 'lucide-react';
 import type { InvitationResponse } from '@ratify/shared';
 import { formatDate } from '@/lib/format';
 import { useRevokeInvitation } from '@/hooks/projects/use-revoke-invitation';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Badge, type badgeVariants } from '@/components/ui/badge';
 import type { VariantProps } from 'class-variance-authority';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,47 +34,13 @@ function getStatus(invitation: InvitationResponse): {
   return { label: 'Pending', variant: 'warning' };
 }
 
-function CopyLinkButton({ token }: { token: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    const url = `${window.location.origin}/invite/${token}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      toast.success('Invitation link copied to clipboard');
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error('Failed to copy link. Please try again.');
-    }
-  };
-
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={handleCopy}
-            aria-label="Copy invitation link"
-          />
-        }
-      >
-        {copied ? <Check className="text-success" /> : <Link />}
-      </TooltipTrigger>
-      <TooltipContent>{copied ? 'Copied!' : 'Copy invitation link'}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 function InvitationsSkeleton() {
   return (
     <div className="space-y-3">
       {[1, 2].map((i) => (
         <div
           key={i}
-          className="flex items-center justify-between rounded-lg border border-border bg-card p-3 shadow-sm"
+          className="flex items-center justify-between rounded-lg border border-border bg-card p-3"
         >
           <div className="space-y-1.5">
             <Skeleton className="h-4 w-48" />
@@ -93,6 +57,7 @@ interface PendingInvitationsListProps {
   invitations: InvitationResponse[] | undefined;
   isPending: boolean;
   isError: boolean;
+  onRetry?: () => void;
   projectId: string;
 }
 
@@ -100,6 +65,7 @@ export function PendingInvitationsList({
   invitations,
   isPending,
   isError,
+  onRetry,
   projectId,
 }: PendingInvitationsListProps) {
   const [revokeTarget, setRevokeTarget] = useState<InvitationResponse | null>(null);
@@ -107,13 +73,22 @@ export function PendingInvitationsList({
   if (isPending) return <InvitationsSkeleton />;
 
   if (isError) {
-    return <p className="text-body text-error">Failed to load invitations.</p>;
+    return (
+      <div>
+        <p className="text-body text-error">Failed to load invitations.</p>
+        {onRetry && (
+          <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
+            Try again
+          </Button>
+        )}
+      </div>
+    );
   }
 
   if (!invitations || invitations.length === 0) {
     return (
       <p className="text-body text-muted-foreground">
-        No invitations yet. Click "Invite Client" to send a portal access invite.
+        No invitations yet. Click "Invite client" to send a portal access invite.
       </p>
     );
   }
@@ -125,36 +100,38 @@ export function PendingInvitationsList({
         return (
           <div
             key={invitation.id}
-            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 shadow-sm transition-colors hover:bg-muted/50"
+            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:bg-muted/50"
           >
             <div className="min-w-0">
-              <p className="truncate font-mono text-body font-medium text-foreground">
+              <p
+                className="truncate font-mono text-body font-medium text-foreground"
+                title={invitation.email}
+              >
                 {invitation.email}
               </p>
-              <p className="font-mono text-caption text-muted-foreground tabular-nums">
-                Expires {formatDate(invitation.expiresAt)}
+              <p className="text-caption text-muted-foreground tabular-nums">
+                {invitation.acceptedAt
+                  ? `Accepted ${formatDate(invitation.acceptedAt)}`
+                  : invitation.revokedAt
+                    ? `Revoked ${formatDate(invitation.revokedAt)}`
+                    : status.label === 'Expired'
+                      ? `Expired ${formatDate(invitation.expiresAt)}`
+                      : `Expires ${formatDate(invitation.expiresAt)}`}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Badge variant={status.variant}>{status.label}</Badge>
-              <CopyLinkButton token={invitation.token} />
               {status.label === 'Pending' && (
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => setRevokeTarget(invitation)}
-                        aria-label="Revoke invitation"
-                        className="text-muted-foreground hover:text-error"
-                      />
-                    }
-                  >
-                    <Ban />
-                  </TooltipTrigger>
-                  <TooltipContent>Revoke invitation</TooltipContent>
-                </Tooltip>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setRevokeTarget(invitation)}
+                  aria-label={`Revoke invitation for ${invitation.email}`}
+                  className="text-muted-foreground hover:text-error"
+                >
+                  <Ban />
+                  Revoke
+                </Button>
               )}
             </div>
           </div>
@@ -196,7 +173,7 @@ export function PendingInvitationsList({
                   )
                 }
               >
-                {revokeInvitation.isPending ? 'Revoking...' : 'Revoke invitation'}
+                {revokeInvitation.isPending ? 'Revoking…' : 'Revoke invitation'}
               </Button>
             </DialogFooter>
           </DialogContent>

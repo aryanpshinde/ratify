@@ -2,30 +2,25 @@ import { Hono } from 'hono';
 import { randomBytes } from 'node:crypto';
 import { db } from '../db/index.js';
 import { projects, clients, invitations } from '../db/schema.js';
-import { getSession } from '../lib/session.js';
-import { getUuidParam } from '../lib/params.js';
+import { requireSession } from '../lib/session.js';
+import { requireUuidParam } from '../lib/params.js';
 import { logActivity } from '../lib/activity.js';
 import {
   emailsMatch,
   findActiveInvite,
+  hashInvitationToken,
   isInviteActive,
   isInviteExpired,
 } from '../lib/invitation-guards.js';
 import { createInvitationSchema } from '@ratify/shared';
-import { desc, eq, and, sql } from 'drizzle-orm';
+import { desc, eq, and, isNull, sql } from 'drizzle-orm';
 
 const invitationRoutes = new Hono();
 
 invitationRoutes.get('/:projectId/invitations', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const projectId = getUuidParam(c, 'projectId');
-  if (!projectId) {
-    return c.json({ status: 'error', message: 'Invalid projectId' }, 400);
-  }
+  const projectId = requireUuidParam(c, 'projectId');
 
   const [project] = await db
     .select({ id: projects.id })
@@ -38,7 +33,16 @@ invitationRoutes.get('/:projectId/invitations', async (c) => {
   }
 
   const rows = await db
-    .select()
+    .select({
+      id: invitations.id,
+      projectId: invitations.projectId,
+      email: invitations.email,
+      expiresAt: invitations.expiresAt,
+      invitedBy: invitations.invitedBy,
+      acceptedAt: invitations.acceptedAt,
+      revokedAt: invitations.revokedAt,
+      createdAt: invitations.createdAt,
+    })
     .from(invitations)
     .where(eq(invitations.projectId, projectId))
     .orderBy(desc(invitations.createdAt));
@@ -47,16 +51,10 @@ invitationRoutes.get('/:projectId/invitations', async (c) => {
 });
 
 invitationRoutes.delete('/:projectId/invitations/:invitationId', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const projectId = getUuidParam(c, 'projectId');
-  const invitationId = getUuidParam(c, 'invitationId');
-  if (!projectId || !invitationId) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const projectId = requireUuidParam(c, 'projectId');
+  const invitationId = requireUuidParam(c, 'invitationId');
 
   const [project] = await db
     .select({ id: projects.id })
@@ -68,33 +66,42 @@ invitationRoutes.delete('/:projectId/invitations/:invitationId', async (c) => {
     return c.json({ status: 'error', message: 'Project not found' }, 404);
   }
 
-  const [invitation] = await db
-    .select()
-    .from(invitations)
-    .where(and(eq(invitations.id, invitationId), eq(invitations.projectId, projectId)))
-    .limit(1);
+  const outcome = await db.transaction(async (tx) => {
+    const [invitation] = await tx
+      .select()
+      .from(invitations)
+      .where(and(eq(invitations.id, invitationId), eq(invitations.projectId, projectId)))
+      .limit(1)
+      .for('update');
 
-  if (!invitation) {
-    return c.json({ status: 'error', message: 'Invitation not found' }, 404);
-  }
+    if (!invitation) {
+      return 'notfound' as const;
+    }
+    if (invitation.acceptedAt !== null) {
+      return 'accepted' as const;
+    }
+    if (invitation.revokedAt !== null) {
+      return 'revoked' as const;
+    }
+    if (!isInviteActive(invitation)) {
+      return 'expired' as const;
+    }
 
-  if (invitation.acceptedAt !== null) {
-    return c.json({ status: 'error', message: 'Invitation already accepted' }, 409);
-  }
-
-  if (invitation.revokedAt !== null) {
-    return c.json({ status: 'error', message: 'Invitation already revoked' }, 409);
-  }
-
-  if (!isInviteActive(invitation)) {
-    return c.json({ status: 'error', message: 'Invitation already expired' }, 409);
-  }
-
-  await db.transaction(async (tx) => {
-    await tx
+    const updated = await tx
       .update(invitations)
       .set({ revokedAt: new Date() })
-      .where(eq(invitations.id, invitationId));
+      .where(
+        and(
+          eq(invitations.id, invitationId),
+          isNull(invitations.acceptedAt),
+          isNull(invitations.revokedAt),
+        ),
+      )
+      .returning({ id: invitations.id });
+
+    if (!updated[0]) {
+      return 'gone' as const;
+    }
 
     await logActivity(
       {
@@ -106,21 +113,33 @@ invitationRoutes.delete('/:projectId/invitations/:invitationId', async (c) => {
       },
       tx,
     );
+
+    return 'ok' as const;
   });
+
+  if (outcome === 'notfound') {
+    return c.json({ status: 'error', message: 'Invitation not found' }, 404);
+  }
+  if (outcome === 'accepted') {
+    return c.json({ status: 'error', message: 'Invitation already accepted' }, 409);
+  }
+  if (outcome === 'revoked') {
+    return c.json({ status: 'error', message: 'Invitation already revoked' }, 409);
+  }
+  if (outcome === 'expired') {
+    return c.json({ status: 'error', message: 'Invitation already expired' }, 409);
+  }
+  if (outcome === 'gone') {
+    return c.json({ status: 'error', message: 'Invitation already accepted' }, 409);
+  }
 
   return c.json({ status: 'ok', data: invitationId });
 });
 
 invitationRoutes.post('/:projectId/invitations', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const projectId = getUuidParam(c, 'projectId');
-  if (!projectId) {
-    return c.json({ status: 'error', message: 'Invalid projectId' }, 400);
-  }
+  const projectId = requireUuidParam(c, 'projectId');
 
   let body: unknown;
   try {
@@ -209,7 +228,7 @@ invitationRoutes.post('/:projectId/invitations', async (c) => {
           projectId,
           invitedBy: session.user.id,
           email: parsed.data.email,
-          token,
+          token: hashInvitationToken(token),
           expiresAt,
         })
         .returning();
@@ -236,7 +255,8 @@ invitationRoutes.post('/:projectId/invitations', async (c) => {
       return c.json({ status: 'error', message: 'Failed to create invitation' }, 500);
     }
 
-    return c.json({ status: 'ok', data: created }, 201);
+    // Raw token exists only in this response; the stored row holds its hash.
+    return c.json({ status: 'ok', data: { ...created, token } }, 201);
   } catch (err: unknown) {
     const code =
       (err as { code?: unknown }).code ?? (err as { cause?: { code?: unknown } }).cause?.code;

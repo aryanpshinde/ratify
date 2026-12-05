@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 import { db } from '../db/index.js';
 import { clients, projects, deliverables, deliverableVersions } from '../db/schema.js';
-import { getSession } from '../lib/session.js';
-import { getUuidParam } from '../lib/params.js';
+import { requireSession } from '../lib/session.js';
+import { requireUuidParam } from '../lib/params.js';
 import { sweepFileKeys } from '../lib/storage.js';
 import { createClientSchema, updateClientSchema } from '@ratify/shared';
 import { desc, eq, and, sql, isNotNull } from 'drizzle-orm';
@@ -10,10 +10,7 @@ import { desc, eq, and, sql, isNotNull } from 'drizzle-orm';
 const clientRoutes = new Hono();
 
 clientRoutes.get('/', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
   const rows = await db
     .select({
@@ -34,10 +31,7 @@ clientRoutes.get('/', async (c) => {
 });
 
 clientRoutes.post('/', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
   let body: unknown;
   try {
@@ -100,15 +94,9 @@ clientRoutes.post('/', async (c) => {
 });
 
 clientRoutes.get('/:id', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const id = getUuidParam(c, 'id');
-  if (!id) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const id = requireUuidParam(c, 'id');
 
   const [client] = await db
     .select({
@@ -133,15 +121,9 @@ clientRoutes.get('/:id', async (c) => {
 });
 
 clientRoutes.patch('/:id', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const id = getUuidParam(c, 'id');
-  if (!id) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const id = requireUuidParam(c, 'id');
 
   let body: unknown;
   try {
@@ -192,11 +174,23 @@ clientRoutes.patch('/:id', async (c) => {
   if (data.email !== undefined) payload['email'] = data.email;
   if (data.company !== undefined) payload['company'] = data.company === '' ? null : data.company;
 
-  const [updated] = await db
-    .update(clients)
-    .set(payload)
-    .where(and(eq(clients.id, id), eq(clients.ownerId, session.user.id)))
-    .returning();
+  // The duplicate check above is racy; the unique index is the backstop.
+  let rows: (typeof clients.$inferSelect)[];
+  try {
+    rows = await db
+      .update(clients)
+      .set(payload)
+      .where(and(eq(clients.id, id), eq(clients.ownerId, session.user.id)))
+      .returning();
+  } catch (err: unknown) {
+    const code =
+      (err as { code?: unknown }).code ?? (err as { cause?: { code?: unknown } }).cause?.code;
+    if (code === '23505') {
+      return c.json({ status: 'error', message: 'Client email already exists' }, 409);
+    }
+    throw err;
+  }
+  const [updated] = rows;
 
   if (!updated) {
     return c.json({ status: 'error', message: 'Client not found' }, 404);
@@ -206,15 +200,9 @@ clientRoutes.patch('/:id', async (c) => {
 });
 
 clientRoutes.delete('/:id', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const id = getUuidParam(c, 'id');
-  if (!id) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const id = requireUuidParam(c, 'id');
 
   const [existing] = await db
     .select({ id: clients.id })

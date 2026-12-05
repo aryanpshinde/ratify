@@ -1,4 +1,4 @@
-import { ApiError, apiFetch } from '@/lib/api';
+import { ApiError, apiFetch, apiErrorMessage } from '@/lib/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -29,8 +29,7 @@ export function useRevokeInvitation() {
         toast.error(error.message);
         return;
       }
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to revoke invitation. Please try again';
+      const message = apiErrorMessage(error, 'Failed to revoke invitation. Try again');
       toast.error('Failed to revoke invitation', { description: message });
     },
   });

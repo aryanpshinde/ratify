@@ -1,6 +1,7 @@
 import { Navigate, Outlet, createFileRoute } from '@tanstack/react-router';
 import { useSession } from '@/lib/auth-client';
 import { DashboardLayout } from '@/components/dashboard/dashboard-layout';
+import { LoadingShell } from '@/components/loading-shell';
 import { useClients } from '@/hooks/clients/use-clients';
 import { usePortalProjects } from '@/hooks/portal/use-portal-projects';
 
@@ -14,11 +15,7 @@ function AdminLayout() {
   const { data: portalProjects, isPending: portalPending } = usePortalProjects(!!session);
 
   if (isPending || (session && (clientsPending || portalPending))) {
-    return (
-      <main className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-body text-muted-foreground">Loading...</p>
-      </main>
-    );
+    return <LoadingShell />;
   }
 
   if (!session) {

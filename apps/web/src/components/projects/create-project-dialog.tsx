@@ -99,7 +99,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-h2">New Project</DialogTitle>
+          <DialogTitle className="text-h2">New project</DialogTitle>
           <DialogDescription>
             Create a project for one of your clients. You can invite them to review deliverables
             later.
@@ -120,11 +120,17 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
               <Label htmlFor="project-title">Title</Label>
               <Input
                 id="project-title"
+                aria-invalid={!!errors.title}
+                aria-describedby={errors.title ? 'project-title-error' : undefined}
                 placeholder="Website Redesign"
                 autoFocus
                 {...register('title')}
               />
-              {errors.title && <p className="text-caption text-error">{errors.title.message}</p>}
+              {errors.title && (
+                <p id="project-title-error" className="text-caption text-error">
+                  {errors.title.message}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col gap-2">
@@ -139,6 +145,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
               >
                 <SelectTrigger
                   id="project-client"
+                  aria-describedby={errors.clientId ? 'project-client-error' : undefined}
                   className="w-full"
                   aria-invalid={!!errors.clientId}
                 >
@@ -153,7 +160,9 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
                 </SelectContent>
               </Select>
               {errors.clientId && (
-                <p className="text-caption text-error">{errors.clientId.message}</p>
+                <p id="project-client-error" className="text-caption text-error">
+                  {errors.clientId.message}
+                </p>
               )}
             </div>
 
@@ -163,11 +172,15 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
               </Label>
               <Input
                 id="project-description"
+                aria-invalid={!!errors.description}
+                aria-describedby={errors.description ? 'project-description-error' : undefined}
                 placeholder="Full rebrand and marketing site"
                 {...register('description')}
               />
               {errors.description && (
-                <p className="text-caption text-error">{errors.description.message}</p>
+                <p id="project-description-error" className="text-caption text-error">
+                  {errors.description.message}
+                </p>
               )}
             </div>
 
@@ -183,6 +196,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
                     <div className="flex gap-2">
                       <Input
                         id="project-deadline"
+                        aria-describedby={errors.deadline ? 'project-deadline-error' : undefined}
                         placeholder="DD-MM-YYYY"
                         inputMode="numeric"
                         autoComplete="off"
@@ -255,16 +269,26 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
                   )}
                 />
                 {errors.deadline && (
-                  <p className="text-caption text-error">{errors.deadline.message}</p>
+                  <p id="project-deadline-error" className="text-caption text-error">
+                    {errors.deadline.message}
+                  </p>
                 )}
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="project-budget">
                   Budget <span className="text-muted-foreground">(optional)</span>
                 </Label>
-                <Input id="project-budget" placeholder="$5,000" {...register('budgetDisplay')} />
+                <Input
+                  id="project-budget"
+                  aria-invalid={!!errors.budgetDisplay}
+                  aria-describedby={errors.budgetDisplay ? 'project-budget-error' : undefined}
+                  placeholder="$5,000"
+                  {...register('budgetDisplay')}
+                />
                 {errors.budgetDisplay && (
-                  <p className="text-caption text-error">{errors.budgetDisplay.message}</p>
+                  <p id="project-budget-error" className="text-caption text-error">
+                    {errors.budgetDisplay.message}
+                  </p>
                 )}
               </div>
             </div>
@@ -274,7 +298,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
                 Cancel
               </Button>
               <Button type="submit" disabled={createProject.isPending}>
-                {createProject.isPending ? 'Creating...' : 'Create Project'}
+                {createProject.isPending ? 'Creating…' : 'Create project'}
               </Button>
             </DialogFooter>
           </form>

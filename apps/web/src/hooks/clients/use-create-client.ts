@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { apiFetch, ApiError } from '@/lib/api';
+import { apiFetch, ApiError, apiErrorMessage } from '@/lib/api';
 import type { CreateClientInput, ClientResponse } from '@ratify/shared';
 
 async function createClient(data: CreateClientInput): Promise<ClientResponse> {
@@ -17,12 +17,11 @@ export function useCreateClient() {
     mutationFn: createClient,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
-      toast.success('Client created successfully');
+      toast.success('Client created');
     },
     onError: (error) => {
       if (error instanceof ApiError && (error.status === 409 || error.status === 400)) return;
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to create client. Please try again.';
+      const message = apiErrorMessage(error, 'Failed to create client. Try again.');
       toast.error('Failed to create client', { description: message });
     },
   });

@@ -17,7 +17,7 @@ function DeliverablesSkeleton() {
       {[1, 2].map((i) => (
         <div
           key={i}
-          className="flex items-center justify-between rounded-lg border border-border bg-card p-3 shadow-sm"
+          className="flex items-center justify-between rounded-lg border border-border bg-card p-3"
         >
           <div className="space-y-1.5">
             <Skeleton className="h-4 w-48" />
@@ -39,17 +39,23 @@ export function ProjectDeliverablesSection({
   projectId,
   projectTitle,
 }: ProjectDeliverablesSectionProps) {
-  const { data: deliverables, isPending, isError } = useProjectDeliverables(projectId);
+  const {
+    data: deliverables,
+    isPending,
+    isError,
+    isFetching,
+    refetch,
+  } = useProjectDeliverables(projectId);
   const [createOpen, setCreateOpen] = useState(false);
   const [linkTarget, setLinkTarget] = useState<DeliverableListItem | null>(null);
 
   return (
-    <Card className="noise-overlay">
+    <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-h3">Deliverables</CardTitle>
           <Button size="sm" onClick={() => setCreateOpen(true)}>
-            New Deliverable
+            New deliverable
           </Button>
         </div>
       </CardHeader>
@@ -57,13 +63,24 @@ export function ProjectDeliverablesSection({
         {isPending ? (
           <DeliverablesSkeleton />
         ) : isError ? (
-          <p className="text-body text-error">Failed to load deliverables.</p>
+          <div>
+            <p className="text-body text-error">Failed to load deliverables.</p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={() => refetch()}
+              disabled={isFetching}
+            >
+              {isFetching ? 'Retrying…' : 'Try again'}
+            </Button>
+          </div>
         ) : !deliverables || deliverables.length === 0 ? (
           <p className="text-body text-muted-foreground">
-            No deliverables yet. Click "New Deliverable" to create your first one.
+            No deliverables yet. Click "New deliverable" to create your first one.
           </p>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-border-subtle">
             {deliverables.map((deliverable) => {
               const meta = `${
                 deliverable.latestVersion ? `v${deliverable.latestVersion.versionNumber} · ` : ''
@@ -75,14 +92,17 @@ export function ProjectDeliverablesSection({
               return (
                 <div
                   key={deliverable.id}
-                  className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 shadow-sm transition-colors hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                  className="flex flex-col gap-2 py-3 transition-colors first:pt-0 last:pb-0 hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                 >
                   <Link
                     to="/admin/projects/$projectId/deliverables/$deliverableId"
                     params={{ projectId, deliverableId: deliverable.id }}
-                    className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <p className="truncate text-body font-medium text-foreground">
+                    <p
+                      className="truncate text-body font-medium text-foreground"
+                      title={deliverable.title}
+                    >
                       {deliverable.title}
                     </p>
                     <p
@@ -102,19 +122,15 @@ export function ProjectDeliverablesSection({
                           size="sm"
                           onClick={() => setLinkTarget(deliverable)}
                         >
-                          Add Link
+                          Add link
                         </Button>
                       )}
-                      <Link
-                        to="/admin/projects/$projectId/deliverables/$deliverableId"
-                        params={{ projectId, deliverableId: deliverable.id }}
-                        className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                        aria-label={`Open ${deliverable.title}`}
-                      >
-                        <Button variant="ghost" size="icon-sm" aria-hidden="true" tabIndex={-1}>
-                          <ChevronRight />
-                        </Button>
-                      </Link>
+                      <ChevronRight
+                        size={18}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                        className="text-muted-foreground"
+                      />
                     </div>
                   </div>
                 </div>

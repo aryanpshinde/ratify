@@ -42,11 +42,10 @@ export function DeleteDeliverableDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-h2">Delete Deliverable</DialogTitle>
+          <DialogTitle className="text-h2">Delete deliverable</DialogTitle>
           <DialogDescription>
-            Are you sure you want to delete{' '}
-            {deliverable?.title ? `"${deliverable.title}"` : 'this deliverable'}? This action cannot
-            be undone and will also delete its full version history.
+            {deliverable?.title ? `"${deliverable.title}"` : 'This deliverable'} will be permanently
+            deleted, along with its full version history. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -64,7 +63,7 @@ export function DeleteDeliverableDialog({
             onClick={handleDelete}
             disabled={deleteDeliverable.isPending}
           >
-            {deleteDeliverable.isPending ? 'Deleting...' : 'Delete'}
+            {deleteDeliverable.isPending ? 'Deleting…' : 'Delete deliverable'}
           </Button>
         </DialogFooter>
       </DialogContent>

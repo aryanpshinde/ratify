@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { ApiError, apiFetch } from '@/lib/api';
+import { apiFetch, apiErrorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
 interface VersionDownloadResponse {
@@ -18,8 +18,7 @@ export function usePortalDownloadVersion() {
       window.location.assign(url);
     },
     onError: (error) => {
-      const message =
-        error instanceof ApiError ? error.message : 'Download failed. Please try again';
+      const message = apiErrorMessage(error, 'Download failed. Try again');
       toast.error('Download failed', { description: message });
     },
   });

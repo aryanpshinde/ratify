@@ -34,9 +34,14 @@ export function resolveFileMimeType(
   fileName: string,
   declaredType: string,
 ): AllowedFileMimeType | null {
-  const extensionMime = extensionMimeTypes[getFileExtension(fileName)];
+  const extension = getFileExtension(fileName);
+  const extensionMime = extensionMimeTypes[extension];
   if (extensionMime) return extensionMime;
-  if (declaredType && isAllowedFileMimeType(declaredType)) return declaredType;
+  // Declared type is only trusted for extensionless files; a present but
+  // unmapped extension (e.g. .html) must not borrow an allowed mime type.
+  if (extension === '' && declaredType && isAllowedFileMimeType(declaredType)) {
+    return declaredType;
+  }
   return null;
 }
 

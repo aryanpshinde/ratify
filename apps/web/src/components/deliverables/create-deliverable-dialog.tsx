@@ -73,7 +73,7 @@ export function CreateDeliverableDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-h2">New Deliverable</DialogTitle>
+          <DialogTitle className="text-h2">New deliverable</DialogTitle>
           <DialogDescription>
             Create a deliverable for{' '}
             <span className="font-medium text-foreground">{projectTitle}</span>. It starts as a
@@ -85,11 +85,17 @@ export function CreateDeliverableDialog({
             <Label htmlFor="deliverable-title">Title</Label>
             <Input
               id="deliverable-title"
+              aria-invalid={!!errors.title}
+              aria-describedby={errors.title ? 'deliverable-title-error' : undefined}
               placeholder="Homepage Hero"
               autoFocus
               {...register('title')}
             />
-            {errors.title && <p className="text-caption text-error">{errors.title.message}</p>}
+            {errors.title && (
+              <p id="deliverable-title-error" className="text-caption text-error">
+                {errors.title.message}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -98,11 +104,15 @@ export function CreateDeliverableDialog({
             </Label>
             <Input
               id="deliverable-description"
+              aria-invalid={!!errors.description}
+              aria-describedby={errors.description ? 'deliverable-description-error' : undefined}
               placeholder="Hero design export and notes"
               {...register('description')}
             />
             {errors.description && (
-              <p className="text-caption text-error">{errors.description.message}</p>
+              <p id="deliverable-description-error" className="text-caption text-error">
+                {errors.description.message}
+              </p>
             )}
           </div>
 
@@ -111,7 +121,7 @@ export function CreateDeliverableDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={createDeliverable.isPending}>
-              {createDeliverable.isPending ? 'Creating...' : 'Create Deliverable'}
+              {createDeliverable.isPending ? 'Creating…' : 'Create Deliverable'}
             </Button>
           </DialogFooter>
         </form>

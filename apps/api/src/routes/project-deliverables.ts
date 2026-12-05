@@ -1,37 +1,31 @@
 import { Hono } from 'hono';
 import { db } from '../db/index.js';
-import { deliverables, deliverableVersions } from '../db/schema.js';
-import { getSession } from '../lib/session.js';
+import { deliverables } from '../db/schema.js';
+import { requireSession } from '../lib/session.js';
 import { requireProjectAccess } from '../lib/access.js';
-import { getUuidParam } from '../lib/params.js';
+import { requireUuidParam } from '../lib/params.js';
 import { logActivity } from '../lib/activity.js';
 import {
   assembleDeliverableList,
   deliverableColumns,
-  versionColumns,
+  loadVersionCountsAndLatest,
 } from '../lib/deliverable-columns.js';
 import { createDeliverableSchema } from '@ratify/shared';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 
 const projectDeliverableRoutes = new Hono();
 
 projectDeliverableRoutes.get('/:projectId/deliverables', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const projectId = getUuidParam(c, 'projectId');
-  if (!projectId) {
-    return c.json({ status: 'error', message: 'Invalid projectId' }, 400);
-  }
+  const projectId = requireUuidParam(c, 'projectId');
 
   const access = await requireProjectAccess(db, projectId, session.user.id);
   if (!access) {
     return c.json({ status: 'error', message: 'Project not found' }, 404);
   }
 
-  if (!access.isOwner && access.role !== 'admin') {
+  if (!access.isOwner) {
     return c.json({ status: 'error', message: 'Forbidden' }, 403);
   }
 
@@ -41,32 +35,15 @@ projectDeliverableRoutes.get('/:projectId/deliverables', async (c) => {
     .where(eq(deliverables.projectId, projectId))
     .orderBy(desc(deliverables.updatedAt));
 
-  const versions = rows.length
-    ? await db
-        .select({ ...versionColumns })
-        .from(deliverableVersions)
-        .where(
-          inArray(
-            deliverableVersions.deliverableId,
-            rows.map((row) => row.id),
-          ),
-        )
-        .orderBy(desc(deliverableVersions.versionNumber))
-    : [];
+  const { latestVersions, counts } = await loadVersionCountsAndLatest(rows.map((row) => row.id));
 
-  return c.json({ status: 'ok', data: assembleDeliverableList(rows, versions) });
+  return c.json({ status: 'ok', data: assembleDeliverableList(rows, latestVersions, counts) });
 });
 
 projectDeliverableRoutes.post('/:projectId/deliverables', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const projectId = getUuidParam(c, 'projectId');
-  if (!projectId) {
-    return c.json({ status: 'error', message: 'Invalid projectId' }, 400);
-  }
+  const projectId = requireUuidParam(c, 'projectId');
 
   let body: unknown;
   try {
@@ -88,7 +65,7 @@ projectDeliverableRoutes.post('/:projectId/deliverables', async (c) => {
     return c.json({ status: 'error', message: 'Project not found' }, 404);
   }
 
-  if (!access.isOwner && access.role !== 'admin') {
+  if (!access.isOwner) {
     return c.json({ status: 'error', message: 'Forbidden' }, 403);
   }
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { MAX_FILE_SIZE_BYTES, allowedFileMimeTypes } from '@ratify/shared';
 import { ApiError } from '@/lib/api';
+import { formatBytes } from '@/lib/format';
 import { useCreateFileVersion } from '@/hooks/deliverables/use-create-file-version';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -23,10 +24,6 @@ interface FileVersionDialogProps {
   projectId: string;
   deliverableTitle: string;
   nextVersionNumber: number;
-}
-
-function formatBytes(bytes: number): string {
-  return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
 export function FileVersionDialog({
@@ -92,7 +89,7 @@ export function FileVersionDialog({
             }
             return;
           }
-          setError('Upload failed. Please try again');
+          setError('Upload failed. Try again');
         },
       },
     );
@@ -110,10 +107,10 @@ export function FileVersionDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-h2">Upload File Version</DialogTitle>
+          <DialogTitle className="text-h2">Upload file version</DialogTitle>
           <DialogDescription>
             Upload a file to <span className="font-medium text-foreground">{deliverableTitle}</span>
-            . It becomes <span className="font-mono tabular-nums">v{nextVersionNumber}</span>;
+            . It becomes <span className="font-medium tabular-nums">v{nextVersionNumber}</span>;
             previous versions are preserved.
           </DialogDescription>
         </DialogHeader>
@@ -122,8 +119,11 @@ export function FileVersionDialog({
             <Label htmlFor="file-version-input">File</Label>
             <div
               {...getRootProps({
+                'aria-describedby': error
+                  ? 'file-version-error file-version-hint'
+                  : 'file-version-hint',
                 className: cn(
-                  'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center transition-colors hover:border-ring hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                  'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center transition-colors hover:border-ring hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring',
                   isDragActive && 'border-ring bg-muted/50',
                 ),
               })}
@@ -140,7 +140,7 @@ export function FileVersionDialog({
                   <p className="max-w-full truncate text-body-sm font-medium text-foreground">
                     {selectedFile.name}
                   </p>
-                  <p className="font-mono text-caption text-muted-foreground tabular-nums">
+                  <p className="text-caption text-muted-foreground tabular-nums">
                     {formatBytes(selectedFile.size)} · Click to change
                   </p>
                 </>
@@ -161,8 +161,14 @@ export function FileVersionDialog({
                 </>
               )}
             </div>
-            <p className="text-caption text-muted-foreground">Max 10 MB</p>
-            {error && <p className="text-caption text-error">{error}</p>}
+            <p id="file-version-hint" className="text-caption text-muted-foreground">
+              Max 10 MB
+            </p>
+            {error && (
+              <p id="file-version-error" role="alert" className="text-caption text-error">
+                {error}
+              </p>
+            )}
           </div>
 
           <DialogFooter>
@@ -170,7 +176,7 @@ export function FileVersionDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={createFileVersion.isPending}>
-              {createFileVersion.isPending ? 'Uploading...' : 'Upload File'}
+              {createFileVersion.isPending ? 'Uploading…' : 'Upload file'}
             </Button>
           </DialogFooter>
         </form>

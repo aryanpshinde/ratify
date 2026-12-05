@@ -19,8 +19,8 @@ export function ProjectStatusSection({
   return (
     <section className="space-y-3">
       <div className="flex items-center gap-2">
-        <h3 className="text-h2 text-foreground">{group.label}</h3>
-        <span className="font-mono text-caption text-muted-foreground tabular-nums">
+        <h2 className="text-h2 text-foreground">{group.label}</h2>
+        <span className="text-caption text-muted-foreground tabular-nums">
           {group.projects.length}
         </span>
       </div>

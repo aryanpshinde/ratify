@@ -35,6 +35,10 @@ export function FeedbackComposer({
           On version
         </Label>
         <Select
+          items={versions.map((version) => ({
+            value: version.id,
+            label: `v${version.versionNumber}`,
+          }))}
           value={versionId}
           onValueChange={(value) => {
             if (value) {
@@ -48,7 +52,7 @@ export function FeedbackComposer({
           <SelectContent>
             {versions.map((version) => (
               <SelectItem key={version.id} value={version.id}>
-                <span className="font-mono tabular-nums">v{version.versionNumber}</span>
+                <span className="tabular-nums">v{version.versionNumber}</span>
               </SelectItem>
             ))}
           </SelectContent>
@@ -56,13 +60,18 @@ export function FeedbackComposer({
       </div>
       <Textarea
         aria-label="Write feedback"
-        placeholder="Share your thoughts on this deliverable..."
+        aria-describedby={error ? 'feedback-error' : undefined}
+        placeholder="Share your thoughts on this deliverable…"
         value={body}
         maxLength={2000}
         rows={3}
         onChange={(event) => setBody(event.target.value)}
       />
-      {error && <p className="text-caption text-error">{error}</p>}
+      {error && (
+        <p id="feedback-error" role="alert" className="text-caption text-error">
+          {error}
+        </p>
+      )}
       <div className="flex justify-end">
         <Button
           type="button"
@@ -82,7 +91,7 @@ export function FeedbackComposer({
             });
           }}
         >
-          {isPending ? 'Posting...' : submitLabel}
+          {isPending ? 'Posting…' : submitLabel}
         </Button>
       </div>
     </div>

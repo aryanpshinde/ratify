@@ -2,7 +2,7 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { db } from '../db/index.js';
 import * as schema from '../db/schema.js';
-import { env } from './env.js';
+import { env, isProd } from './env.js';
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -27,5 +27,16 @@ export const auth = betterAuth({
       generateId: 'uuid',
     },
   },
-  trustedOrigins: [env.FRONTEND_URL],
+  trustedOrigins: [
+    env.FRONTEND_URL,
+    // Local dev/preview also runs on the alternate loopback host and Vite's preview port.
+    ...(isProd
+      ? []
+      : [
+          'http://localhost:5173',
+          'http://127.0.0.1:5173',
+          'http://localhost:4173',
+          'http://127.0.0.1:4173',
+        ]),
+  ],
 });

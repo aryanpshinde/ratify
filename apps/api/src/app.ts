@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
-import { logger } from 'hono/logger';
 import { HTTPException } from 'hono/http-exception';
+import { redactSensitivePath } from './lib/redact-path.js';
 import { secureHeaders } from 'hono/secure-headers';
+import { bodyLimit } from 'hono/body-limit';
 import { sql } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { auth } from './lib/auth.js';
@@ -12,12 +13,29 @@ import invitationRoutes from './routes/invitations.js';
 import invitationTokenRoutes from './routes/invitation-tokens.js';
 import projectDeliverableRoutes from './routes/project-deliverables.js';
 import deliverableRoutes from './routes/deliverables.js';
+import deliverableVersionRoutes from './routes/deliverable-versions.js';
 import versionRoutes from './routes/versions.js';
 import portalRoutes from './routes/portal.js';
 
 export const app = new Hono();
 
-app.use(logger());
+// Request logger with invitation-token paths redacted (tokens live in URLs).
+app.use(async (c, next) => {
+  const start = Date.now();
+  await next();
+  console.log(
+    `<-- ${c.req.method} ${redactSensitivePath(c.req.path)} ${c.res.status} ${Date.now() - start}ms`,
+  );
+});
+
+// Global ceiling for JSON bodies. Sized above the upload route's own limit
+// so file uploads still get that route's detailed JSON error, not this 413.
+app.use(
+  bodyLimit({
+    maxSize: 32 * 1024 * 1024,
+    onError: (c) => c.json({ status: 'error', message: 'Request body too large' }, 413),
+  }),
+);
 
 app.use(
   secureHeaders({
@@ -40,6 +58,7 @@ app.route('/api/projects', invitationRoutes);
 app.route('/api/projects', projectDeliverableRoutes);
 app.route('/api/invitations', invitationTokenRoutes);
 app.route('/api/deliverables', deliverableRoutes);
+app.route('/api/deliverables', deliverableVersionRoutes);
 app.route('/api/versions', versionRoutes);
 app.route('/api/portal', portalRoutes);
 

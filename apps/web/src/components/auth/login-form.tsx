@@ -26,19 +26,19 @@ export function LoginForm() {
       });
       if (res.error) {
         form.setError('root', {
-          message: res.error.message || 'Invalid email or password. Please try again.',
+          message: res.error.message || 'Invalid email or password. Try again.',
         });
         return;
       }
     } catch {
       form.setError('root', {
-        message: 'Network error. Please check your connection and try again.',
+        message: 'Network error. Check your connection and try again.',
       });
     }
   };
 
   return (
-    <Card className="w-full max-w-md noise-overlay bg-card [--card-spacing:--spacing(6)]">
+    <Card className="w-full max-w-md bg-card [--card-spacing:--spacing(6)]">
       <CardHeader>
         <CardTitle className="text-h2">Welcome back</CardTitle>
         <CardDescription>Sign in to your Ratify account</CardDescription>
@@ -49,6 +49,7 @@ export function LoginForm() {
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
+              aria-describedby={errors.email ? 'email-error' : undefined}
               type="email"
               autoComplete="email"
               placeholder="you@example.com"
@@ -56,12 +57,17 @@ export function LoginForm() {
               aria-invalid={!!errors.email}
               {...form.register('email')}
             />
-            {errors.email && <p className="text-caption text-error">{errors.email.message}</p>}
+            {errors.email && (
+              <p id="email-error" className="text-caption text-error">
+                {errors.email.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="password">Password</Label>
             <Input
               id="password"
+              aria-describedby={errors.password ? 'password-error' : undefined}
               type="password"
               autoComplete="current-password"
               className="h-9"
@@ -69,12 +75,18 @@ export function LoginForm() {
               {...form.register('password')}
             />
             {errors.password && (
-              <p className="text-caption text-error">{errors.password.message}</p>
+              <p id="password-error" className="text-caption text-error">
+                {errors.password.message}
+              </p>
             )}
           </div>
-          {errors.root?.message && <p className="text-caption text-error">{errors.root.message}</p>}
+          {errors.root?.message && (
+            <p role="alert" className="text-caption text-error">
+              {errors.root.message}
+            </p>
+          )}
           <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Signing in...' : 'Sign in'}
+            {isSubmitting ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>
       </CardContent>

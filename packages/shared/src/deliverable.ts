@@ -21,7 +21,17 @@ export const updateDeliverableSchema = z
   });
 
 export const createLinkVersionSchema = z.object({
-  externalUrl: z.url('Enter a valid URL').max(2048),
+  externalUrl: z
+    .url('Enter a valid URL')
+    .max(2048)
+    .refine((value) => {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'http:' || url.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    }, 'URL must start with http:// or https://'),
 });
 
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;

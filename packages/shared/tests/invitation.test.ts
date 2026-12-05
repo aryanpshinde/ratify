@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createInvitationSchema, invitationResponseSchema } from '../src/invitation.js';
+import {
+  createInvitationSchema,
+  createdInvitationResponseSchema,
+  invitationResponseSchema,
+} from '../src/invitation.js';
 
 describe('createInvitationSchema', () => {
   it('accepts a valid email', () => {
@@ -21,7 +25,7 @@ describe('createInvitationSchema', () => {
   });
 });
 
-describe('invitationResponseSchema token', () => {
+describe('createdInvitationResponseSchema token', () => {
   const base = {
     id: '550e8400-e29b-41d4-a716-446655440000',
     projectId: '550e8400-e29b-41d4-a716-446655440001',
@@ -34,12 +38,20 @@ describe('invitationResponseSchema token', () => {
   };
 
   it('accepts 64-char token', () => {
-    const result = invitationResponseSchema.safeParse({ ...base, token: 'a'.repeat(64) });
+    const result = createdInvitationResponseSchema.safeParse({ ...base, token: 'a'.repeat(64) });
     expect(result.success).toBe(true);
   });
 
   it('rejects short token', () => {
-    const result = invitationResponseSchema.safeParse({ ...base, token: 'short' });
+    const result = createdInvitationResponseSchema.safeParse({ ...base, token: 'short' });
     expect(result.success).toBe(false);
+  });
+
+  it('list schema carries no token', () => {
+    const result = invitationResponseSchema.safeParse(base);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect('token' in result.data).toBe(false);
+    }
   });
 });

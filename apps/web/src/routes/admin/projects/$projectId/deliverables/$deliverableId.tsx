@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, Pencil, Trash2, Link as LinkIcon, Upload, Send } from 'lucide-react';
 import { useDeliverable } from '@/hooks/deliverables/use-deliverable';
+import { ApiError } from '@/lib/api';
+import { QueryError } from '@/components/query-error';
 import { useProject } from '@/hooks/projects/use-project';
 import { useDownloadVersion } from '@/hooks/deliverables/use-download-version';
 import { useSubmitDeliverable } from '@/hooks/deliverables/use-submit-deliverable';
@@ -58,7 +60,14 @@ function DeliverableDetailSkeleton() {
 function DeliverableDetailPage() {
   const { deliverableId, projectId } = Route.useParams();
   const navigate = useNavigate();
-  const { data: deliverable, isPending, isError } = useDeliverable(deliverableId);
+  const {
+    data: deliverable,
+    isPending,
+    isError,
+    error,
+    isFetching,
+    refetch,
+  } = useDeliverable(deliverableId);
   const { data: project } = useProject(projectId);
   const downloadVersion = useDownloadVersion();
   const submitDeliverable = useSubmitDeliverable();
@@ -76,11 +85,21 @@ function DeliverableDetailPage() {
   if (isPending) return <DeliverableDetailSkeleton />;
 
   if (isError || !deliverable) {
+    if (isError && !(error instanceof ApiError && error.status === 404)) {
+      return (
+        <QueryError
+          title="Could not load this deliverable"
+          description="Something went wrong on our end. Try again in a moment."
+          onRetry={() => refetch()}
+          isRetrying={isFetching}
+        />
+      );
+    }
     return (
       <div className="flex flex-col items-center justify-center py-24">
         <p className="text-body text-muted-foreground">Deliverable not found.</p>
         <Button variant="outline" className="mt-4" onClick={() => navigate({ to: '/admin' })}>
-          Back to Dashboard
+          Back to dashboard
         </Button>
       </div>
     );
@@ -94,7 +113,7 @@ function DeliverableDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumb className="hidden lg:block">
+      <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink
@@ -109,13 +128,14 @@ function DeliverableDetailPage() {
             <BreadcrumbLink
               render={<Link to="/admin/projects/$projectId" params={{ projectId }} />}
               className={cn('max-w-48 truncate', linkFocusRing)}
+              title={project?.title}
             >
               {project?.title ?? 'Project'}
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>{deliverable.title}</BreadcrumbPage>
+            <BreadcrumbPage title={deliverable.title}>{deliverable.title}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
@@ -128,17 +148,18 @@ function DeliverableDetailPage() {
           <Tooltip>
             <TooltipTrigger
               render={
-                <Button variant="ghost" size="icon-sm" aria-label="Back to project">
+                <Button variant="ghost" size="sm" aria-label="Back to project">
                   <ArrowLeft />
+                  <span className="hidden sm:inline">Back</span>
                 </Button>
               }
             />
             <TooltipContent>Back to project</TooltipContent>
           </Tooltip>
         </Link>
-        <h2 className="min-w-0 flex-1 basis-48 break-words text-h1 text-foreground">
+        <h1 className="min-w-0 flex-1 basis-48 break-words text-h1 text-foreground">
           {deliverable.title}
-        </h2>
+        </h1>
         <DeliverableStatusBadge status={deliverable.status} />
         {!locked && (
           <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:ml-auto sm:w-auto">
@@ -156,43 +177,31 @@ function DeliverableDetailPage() {
               <Send />
               Submit for review
             </Button>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Edit deliverable"
-                    onClick={() => setEditOpen(true)}
-                  >
-                    <Pencil />
-                  </Button>
-                }
-              />
-              <TooltipContent>Edit deliverable</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Delete deliverable"
-                    className="text-error hover:text-error"
-                    onClick={() => setDeleteOpen(true)}
-                  >
-                    <Trash2 />
-                  </Button>
-                }
-              />
-              <TooltipContent>Delete deliverable</TooltipContent>
-            </Tooltip>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Edit deliverable ${deliverable.title}`}
+              onClick={() => setEditOpen(true)}
+            >
+              <Pencil />
+              Edit
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Delete deliverable ${deliverable.title}`}
+              className="text-error hover:text-error"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 />
+              Delete
+            </Button>
           </div>
         )}
       </div>
 
       {deliverable.description && (
-        <Card className="noise-overlay">
+        <Card>
           <CardHeader>
             <CardTitle className="text-h3">Description</CardTitle>
           </CardHeader>
@@ -202,18 +211,23 @@ function DeliverableDetailPage() {
         </Card>
       )}
 
-      <Card className="noise-overlay">
+      <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-h3">Version History</CardTitle>
+            <CardTitle className="text-h3">Version history</CardTitle>
             <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
               <Button size="sm" onClick={() => setFileOpen(true)} disabled={locked}>
                 <Upload />
-                Upload File
+                Upload file
               </Button>
-              <Button size="sm" onClick={() => setLinkOpen(true)} disabled={locked}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setLinkOpen(true)}
+                disabled={locked}
+              >
                 <LinkIcon />
-                Add External Link
+                Add link
               </Button>
             </div>
           </div>
@@ -232,7 +246,7 @@ function DeliverableDetailPage() {
         </CardContent>
       </Card>
 
-      <Card className="noise-overlay">
+      <Card>
         <CardHeader>
           <CardTitle className="text-h3">Feedback</CardTitle>
           {!reviewInProgress && (
@@ -248,7 +262,7 @@ function DeliverableDetailPage() {
               id: version.id,
               versionNumber: version.versionNumber,
             }))}
-            composerSubmitLabel="Respond"
+            composerSubmitLabel="Post feedback"
             createPending={respondToFeedback.isPending}
             onCreate={(input, onDone) =>
               respondToFeedback.mutate(
@@ -263,6 +277,7 @@ function DeliverableDetailPage() {
             threads={threads}
             feedPending={feedback.isPending}
             feedError={feedback.isError}
+            onRetryFeed={() => feedback.refetch()}
             hasNextPage={feedback.hasNextPage}
             isFetchingNextPage={feedback.isFetchingNextPage}
             fetchNextPage={feedback.fetchNextPage}

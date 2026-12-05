@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ApiError, apiFetch } from '@/lib/api';
+import { ApiError, apiFetch, apiErrorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
 interface DeleteDeliverableVariables {
@@ -26,10 +26,7 @@ export function useDeleteDeliverable() {
     },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 404) return;
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : 'Failed to delete deliverable. Please try again';
+      const message = apiErrorMessage(error, 'Failed to delete deliverable. Try again');
       toast.error('Failed to delete deliverable', { description: message });
     },
   });

@@ -24,6 +24,6 @@ export function useRespondToFeedback() {
       toast.success('Response posted');
     },
     onError: (error) =>
-      showMutationError(error, 'Failed to post response', 'Failed to respond. Please try again'),
+      showMutationError(error, 'Failed to post response', 'Failed to respond. Try again'),
   });
 }

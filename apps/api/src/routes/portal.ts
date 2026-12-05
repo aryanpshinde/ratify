@@ -2,12 +2,13 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { db } from '../db/index.js';
 import { activityLogs, deliverables, deliverableVersions, users } from '../db/schema.js';
-import { getSession } from '../lib/session.js';
-import { getUuidParam } from '../lib/params.js';
+import { requireSession } from '../lib/session.js';
+import { requireUuidParam } from '../lib/params.js';
 import { requirePortalProjectAccess } from '../lib/access.js';
 import {
   assembleDeliverableList,
   deliverableColumns,
+  loadVersionCountsAndLatest,
   versionColumns,
 } from '../lib/deliverable-columns.js';
 import { getFileDownloadUrl } from '../lib/storage.js';
@@ -27,10 +28,7 @@ import { clients, projectMembers, projects } from '../db/schema.js';
 const portalRoutes = new Hono();
 
 portalRoutes.get('/projects', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
   const rows = await db
     .select({
@@ -61,15 +59,9 @@ portalRoutes.get('/projects', async (c) => {
 });
 
 portalRoutes.get('/projects/:projectId', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const projectId = getUuidParam(c, 'projectId');
-  if (!projectId) {
-    return c.json({ status: 'error', message: 'Invalid projectId' }, 400);
-  }
+  const projectId = requireUuidParam(c, 'projectId');
 
   const access = await requirePortalProjectAccess(db, projectId, session.user.id);
   if (!access) {
@@ -87,15 +79,9 @@ portalRoutes.get('/projects/:projectId', async (c) => {
 });
 
 portalRoutes.get('/projects/:projectId/deliverables', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const projectId = getUuidParam(c, 'projectId');
-  if (!projectId) {
-    return c.json({ status: 'error', message: 'Invalid projectId' }, 400);
-  }
+  const projectId = requireUuidParam(c, 'projectId');
 
   const access = await requirePortalProjectAccess(db, projectId, session.user.id);
   if (!access) {
@@ -108,36 +94,28 @@ portalRoutes.get('/projects/:projectId/deliverables', async (c) => {
     .where(and(eq(deliverables.projectId, projectId), ne(deliverables.status, 'draft')))
     .orderBy(desc(deliverables.updatedAt));
 
-  const versions = rows.length
-    ? await db
-        .select({ ...versionColumns })
-        .from(deliverableVersions)
-        .where(
-          inArray(
-            deliverableVersions.deliverableId,
-            rows.map((row) => row.id),
-          ),
-        )
-        .orderBy(desc(deliverableVersions.versionNumber))
-    : [];
+  const { latestVersions, counts } = await loadVersionCountsAndLatest(rows.map((row) => row.id));
 
-  return c.json({ status: 'ok', data: assembleDeliverableList(rows, versions) });
+  return c.json({ status: 'ok', data: assembleDeliverableList(rows, latestVersions, counts) });
 });
 
 portalRoutes.get('/projects/:projectId/activity', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const projectId = getUuidParam(c, 'projectId');
-  if (!projectId) {
-    return c.json({ status: 'error', message: 'Invalid projectId' }, 400);
-  }
+  const projectId = requireUuidParam(c, 'projectId');
 
   const access = await requirePortalProjectAccess(db, projectId, session.user.id);
+  let isOwner = false;
   if (!access) {
-    return c.json({ status: 'error', message: 'Project not found' }, 404);
+    const [owned] = await db
+      .select({ id: projects.id })
+      .from(projects)
+      .where(and(eq(projects.id, projectId), eq(projects.ownerId, session.user.id)))
+      .limit(1);
+    if (!owned) {
+      return c.json({ status: 'error', message: 'Project not found' }, 404);
+    }
+    isOwner = true;
   }
 
   const params = parseActivityFeedParams(c.req.query('limit'), c.req.query('cursor'));
@@ -145,11 +123,11 @@ portalRoutes.get('/projects/:projectId/activity', async (c) => {
     return c.json({ status: 'error', message: 'Invalid pagination params' }, 400);
   }
 
+  // Owners see the full audit trail; portal members only client-safe actions.
   const portalActions = [...PORTAL_ACTIVITY_ACTIONS];
-  let whereClause = and(
-    eq(activityLogs.projectId, projectId),
-    inArray(activityLogs.action, portalActions),
-  );
+  let whereClause = isOwner
+    ? eq(activityLogs.projectId, projectId)
+    : and(eq(activityLogs.projectId, projectId), inArray(activityLogs.action, portalActions));
   if (params.cursor) {
     whereClause = and(
       whereClause,
@@ -220,15 +198,9 @@ async function findPortalVersions(deliverableId: string) {
 }
 
 portalRoutes.get('/deliverables/:id', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const id = getUuidParam(c, 'id');
-  if (!id) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const id = requireUuidParam(c, 'id');
 
   const deliverable = await findPortalDeliverable(id, session.user.id);
   if (!deliverable) {
@@ -241,15 +213,9 @@ portalRoutes.get('/deliverables/:id', async (c) => {
 });
 
 portalRoutes.get('/deliverables/:id/versions', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const id = getUuidParam(c, 'id');
-  if (!id) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const id = requireUuidParam(c, 'id');
 
   const deliverable = await findPortalDeliverable(id, session.user.id);
   if (!deliverable) {
@@ -262,15 +228,9 @@ portalRoutes.get('/deliverables/:id/versions', async (c) => {
 });
 
 portalRoutes.get('/versions/:id/download', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const id = getUuidParam(c, 'id');
-  if (!id) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const id = requireUuidParam(c, 'id');
 
   const [version] = await db
     .select({
@@ -320,15 +280,9 @@ async function resolvePortalFeedbackAccess(deliverableId: string, userId: string
 registerFeedbackRoutes(portalRoutes, '/deliverables', resolvePortalFeedbackAccess, 'client');
 
 async function handlePortalDecision(c: Context, decision: 'approved' | 'rejected') {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const id = getUuidParam(c, 'id');
-  if (!id) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const id = requireUuidParam(c, 'id');
 
   const body: unknown = await c.req.json().catch(() => ({}));
   const schema = decision === 'approved' ? approveDeliverableSchema : rejectDeliverableSchema;

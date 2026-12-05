@@ -4,6 +4,7 @@ import { BoundedFeed } from '@/components/paginated/bounded-feed';
 import { FeedbackComposer } from './feedback-composer';
 import { FeedbackThreads } from './feedback-threads';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
 
 interface FeedbackSectionProps {
   reviewInProgress: boolean;
@@ -14,6 +15,7 @@ interface FeedbackSectionProps {
   threads: FeedbackThreadResponse[];
   feedPending: boolean;
   feedError: boolean;
+  onRetryFeed?: () => void;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   fetchNextPage: () => Promise<unknown>;
@@ -30,6 +32,7 @@ export function FeedbackSection({
   threads,
   feedPending,
   feedError,
+  onRetryFeed,
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
@@ -58,7 +61,14 @@ export function FeedbackSection({
           <Skeleton className="h-16 w-full" />
         </div>
       ) : feedError ? (
-        <p className="text-body text-error">Failed to load feedback.</p>
+        <div>
+          <p className="text-body text-error">Failed to load feedback.</p>
+          {onRetryFeed && (
+            <Button variant="outline" size="sm" className="mt-3" onClick={onRetryFeed}>
+              Try again
+            </Button>
+          )}
+        </div>
       ) : threads.length === 0 ? (
         emptyState
       ) : (

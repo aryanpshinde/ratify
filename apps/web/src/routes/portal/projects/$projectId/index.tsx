@@ -50,7 +50,7 @@ function PortalProjectPage() {
   useEffect(() => {
     if (isError) {
       toast.error('Failed to load project', {
-        description: error?.message || 'Please try again later',
+        description: error?.message || 'Try again later',
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -59,7 +59,7 @@ function PortalProjectPage() {
   useEffect(() => {
     if (deliverablesError) {
       toast.error('Failed to load deliverables', {
-        description: deliverablesErrorDetails?.message || 'Please try again later',
+        description: deliverablesErrorDetails?.message || 'Try again later',
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,7 +78,7 @@ function PortalProjectPage() {
             Back to projects
           </Button>
           <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
-            {isFetching ? 'Retrying...' : 'Try again'}
+            {isFetching ? 'Retrying…' : 'Try again'}
           </Button>
         </div>
       </div>
@@ -87,7 +87,7 @@ function PortalProjectPage() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumb className="hidden lg:block">
+      <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink
@@ -108,30 +108,31 @@ function PortalProjectPage() {
           <Tooltip>
             <TooltipTrigger
               render={
-                <Button variant="ghost" size="icon-sm" aria-label="Back to projects">
+                <Button variant="ghost" size="sm" aria-label="Back to projects">
                   <ArrowLeft />
+                  <span className="hidden sm:inline">Back</span>
                 </Button>
               }
             />
             <TooltipContent>Back to projects</TooltipContent>
           </Tooltip>
         </Link>
-        <h2 className="min-w-0 flex-1 basis-48 break-words text-h1 text-foreground">
+        <h1 className="min-w-0 flex-1 basis-48 break-words text-h1 text-foreground">
           {project.title}
-        </h2>
+        </h1>
         <ProjectStatusBadge status={project.status} />
       </div>
 
       {(project.deadline || project.budgetDisplay) && (
         <div className="flex flex-wrap items-center gap-4 text-caption text-muted-foreground">
           {project.deadline && (
-            <span className="inline-flex items-center gap-1.5 font-mono">
+            <span className="inline-flex items-center gap-1.5">
               <Calendar size={16} strokeWidth={1.5} aria-hidden="true" />
               Due {formatDeadline(project.deadline)}
             </span>
           )}
           {project.budgetDisplay && (
-            <span className="inline-flex items-center gap-1.5 font-mono">
+            <span className="inline-flex items-center gap-1.5">
               <Banknote size={16} strokeWidth={1.5} aria-hidden="true" />
               {project.budgetDisplay}
             </span>
@@ -147,7 +148,7 @@ function PortalProjectPage() {
         <h3 className="text-h2 text-foreground">Deliverables</h3>
         {deliverablesPending && <PortalGridSkeleton />}
         {deliverablesError && !deliverablesPending && (
-          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card p-6 text-center shadow-sm noise-overlay sm:p-12">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card p-6 text-center sm:p-12">
             <p className="text-body text-muted-foreground">Could not load deliverables</p>
             <Button
               className="mt-4"
@@ -155,7 +156,7 @@ function PortalProjectPage() {
               onClick={() => refetchDeliverables()}
               disabled={deliverablesFetching}
             >
-              {deliverablesFetching ? 'Retrying...' : 'Try again'}
+              {deliverablesFetching ? 'Retrying…' : 'Try again'}
             </Button>
           </div>
         )}
@@ -171,7 +172,7 @@ function PortalProjectPage() {
         )}
       </section>
 
-      <Card className="noise-overlay">
+      <Card>
         <CardHeader>
           <CardTitle className="text-h3">Activity</CardTitle>
         </CardHeader>

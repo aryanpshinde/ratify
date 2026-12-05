@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { CreateInvitationInput, InvitationResponse } from '@ratify/shared';
-import { apiFetch, ApiError } from '@/lib/api';
+import type { CreateInvitationInput, CreatedInvitationResponse } from '@ratify/shared';
+import { apiFetch, ApiError, apiErrorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
 interface CreateInvitationVariables {
@@ -11,8 +11,8 @@ interface CreateInvitationVariables {
 async function createInvitation({
   projectId,
   data,
-}: CreateInvitationVariables): Promise<InvitationResponse> {
-  return apiFetch<InvitationResponse>(`/projects/${projectId}/invitations`, {
+}: CreateInvitationVariables): Promise<CreatedInvitationResponse> {
+  return apiFetch<CreatedInvitationResponse>(`/projects/${projectId}/invitations`, {
     method: 'POST',
     body: JSON.stringify(data),
   });
@@ -37,8 +37,7 @@ export function useCreateInvitation() {
         return;
       }
       if (error instanceof ApiError && error.status === 404) return;
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to create invitation. Please try again';
+      const message = apiErrorMessage(error, 'Failed to create invitation. Try again');
       toast.error('Failed to create invitation', { description: message });
     },
   });

@@ -47,7 +47,7 @@ export function CreateClientDialog({ open, onOpenChange }: CreateClientDialogPro
       },
       onError: (error) => {
         if (error instanceof ApiError && error.status === 409) {
-          setError('email', { message: 'Email already exists for this owner' });
+          setError('email', { message: 'A client with this email already exists.' });
           return;
         }
         applyValidationIssues(error, setError);
@@ -66,7 +66,7 @@ export function CreateClientDialog({ open, onOpenChange }: CreateClientDialogPro
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-h2">New Client</DialogTitle>
+          <DialogTitle className="text-h2">New client</DialogTitle>
           <DialogDescription>
             Add a client contact. You'll be able to create projects and invite them to the delivery
             portal.
@@ -76,27 +76,54 @@ export function CreateClientDialog({ open, onOpenChange }: CreateClientDialogPro
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="client-name">Name</Label>
-            <Input id="client-name" placeholder="Jane Doe" autoFocus {...register('name')} />
-            {errors.name && <p className="text-caption text-error">{errors.name.message}</p>}
+            <Input
+              id="client-name"
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? 'client-name-error' : undefined}
+              placeholder="Jane Doe"
+              autoFocus
+              {...register('name')}
+            />
+            {errors.name && (
+              <p id="client-name-error" className="text-caption text-error">
+                {errors.name.message}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="client-email">Email</Label>
             <Input
               id="client-email"
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? 'client-email-error' : undefined}
               type="email"
               placeholder="jane@example.com"
               {...register('email')}
             />
-            {errors.email && <p className="text-caption text-error">{errors.email.message}</p>}
+            {errors.email && (
+              <p id="client-email-error" className="text-caption text-error">
+                {errors.email.message}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="client-company">
               Company <span className="text-muted-foreground">(optional)</span>
             </Label>
-            <Input id="client-company" placeholder="Acme Inc." {...register('company')} />
-            {errors.company && <p className="text-caption text-error">{errors.company.message}</p>}
+            <Input
+              id="client-company"
+              aria-invalid={!!errors.company}
+              aria-describedby={errors.company ? 'client-company-error' : undefined}
+              placeholder="Acme Inc."
+              {...register('company')}
+            />
+            {errors.company && (
+              <p id="client-company-error" className="text-caption text-error">
+                {errors.company.message}
+              </p>
+            )}
           </div>
 
           <DialogFooter>
@@ -104,7 +131,7 @@ export function CreateClientDialog({ open, onOpenChange }: CreateClientDialogPro
               Cancel
             </Button>
             <Button type="submit" disabled={createClient.isPending}>
-              {createClient.isPending ? 'Creating...' : 'Create Client'}
+              {createClient.isPending ? 'Creating…' : 'Create client'}
             </Button>
           </DialogFooter>
         </form>

@@ -1,13 +1,7 @@
 import { Download, ExternalLink } from 'lucide-react';
 import type { DeliverableVersionResponse } from '@ratify/shared';
-import { formatDate } from '@/lib/format';
+import { formatBytes, formatDate } from '@/lib/format';
 import { Skeleton } from '@/components/ui/skeleton';
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1048576).toFixed(1)} MB`;
-}
 
 function VersionsSkeleton() {
   return (
@@ -15,7 +9,7 @@ function VersionsSkeleton() {
       {[1, 2].map((i) => (
         <div
           key={i}
-          className="flex items-center justify-between rounded-lg border border-border bg-card p-3 shadow-sm"
+          className="flex items-center justify-between rounded-lg border border-border bg-card p-3"
         >
           <div className="space-y-1.5">
             <Skeleton className="h-4 w-24" />
@@ -50,23 +44,31 @@ export function DeliverableVersionsList({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="divide-y divide-border-subtle">
       {versions.map((version) => (
         <div
           key={version.id}
-          className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+          className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
         >
           <div className="min-w-0">
             <p className="font-mono text-body font-medium text-foreground tabular-nums">
               v{version.versionNumber}
             </p>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-caption text-muted-foreground">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted-foreground">
               <span className="tabular-nums">{formatDate(version.createdAt)}</span>
               {version.externalUrl && (
-                <span className="max-w-56 truncate sm:max-w-80">{version.externalUrl}</span>
+                <span
+                  className="max-w-56 truncate font-mono sm:max-w-80"
+                  title={version.externalUrl}
+                >
+                  {version.externalUrl}
+                </span>
               )}
               {version.fileName && (
-                <span className="line-clamp-2 max-w-56 break-all sm:max-w-80">
+                <span
+                  className="line-clamp-2 max-w-56 break-all sm:max-w-80"
+                  title={version.fileName}
+                >
                   {version.fileName}
                   {version.fileSize !== null ? ` · ${formatBytes(version.fileSize)}` : ''}
                 </span>
@@ -79,7 +81,8 @@ export function DeliverableVersionsList({
                 href={version.externalUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-caption font-medium text-primary hover:underline"
+                aria-label={`Open link for version ${version.versionNumber} (opens in a new tab)`}
+                className="inline-flex min-h-6 items-center gap-1.5 px-1 py-1 text-caption font-medium text-primary hover:underline"
               >
                 <ExternalLink size={14} strokeWidth={1.5} aria-hidden="true" />
                 Open link
@@ -89,7 +92,8 @@ export function DeliverableVersionsList({
               <button
                 type="button"
                 onClick={() => onDownload?.(version)}
-                className="inline-flex items-center gap-1.5 text-caption font-medium text-primary hover:underline"
+                aria-label={`Download version ${version.versionNumber}`}
+                className="inline-flex min-h-6 items-center gap-1.5 px-1 py-1 text-caption font-medium text-primary hover:underline"
               >
                 <Download size={14} strokeWidth={1.5} aria-hidden="true" />
                 Download

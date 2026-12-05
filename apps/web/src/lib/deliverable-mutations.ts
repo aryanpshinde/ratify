@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { ApiError } from '@/lib/api';
+import { ApiError, apiErrorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
 interface DeliverableMutationScope {
@@ -32,6 +32,6 @@ export function invalidateDeliverableDecision(
 
 export function showMutationError(error: unknown, title: string, fallback: string) {
   if (error instanceof ApiError && (error.status === 400 || error.status === 404)) return;
-  const message = error instanceof ApiError ? error.message : fallback;
+  const message = apiErrorMessage(error, fallback);
   toast.error(title, { description: message });
 }

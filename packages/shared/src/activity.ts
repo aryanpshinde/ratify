@@ -29,10 +29,10 @@ export type ActivityLogResponse = z.infer<typeof activityLogResponseSchema>;
 
 export const PORTAL_ACTIVITY_ACTIONS = [
   'project_status_changed',
-  'deliverable_created',
-  'version_uploaded',
   'deliverable_submitted',
   'feedback_created',
+  'deliverable_approved',
+  'deliverable_rejected',
 ] as const satisfies ReadonlyArray<ActivityAction>;
 
 export type PortalActivityAction = (typeof PORTAL_ACTIVITY_ACTIONS)[number];

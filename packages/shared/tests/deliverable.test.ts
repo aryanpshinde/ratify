@@ -73,4 +73,11 @@ describe('createLinkVersionSchema', () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it('rejects non-http(s) schemes stored as clickable links', () => {
+    for (const externalUrl of ['javascript:alert(1)', 'data:text/html,hi', 'ftp://example.com/x']) {
+      const result = createLinkVersionSchema.safeParse({ externalUrl });
+      expect(result.success, externalUrl).toBe(false);
+    }
+  });
 });

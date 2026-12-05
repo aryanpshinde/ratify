@@ -38,7 +38,7 @@ export function BoundedFeed({
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="max-h-[20rem] overflow-y-auto scrollbar-thin rounded-md pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="max-h-[20rem] overflow-y-auto overscroll-contain scrollbar-thin rounded-md pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {children}
       <div ref={sentinelRef} className="flex items-center justify-end pt-1">
@@ -49,7 +49,7 @@ export function BoundedFeed({
             onClick={() => fetchNextPage()}
             disabled={isFetchingNextPage}
           >
-            {isFetchingNextPage ? 'Loading...' : loadMoreLabel}
+            {isFetchingNextPage ? 'Loading…' : loadMoreLabel}
           </Button>
         ) : (
           <span className="text-caption text-muted-foreground">{endLabel}</span>

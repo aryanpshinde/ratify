@@ -1,6 +1,7 @@
 import { Navigate, Outlet, createFileRoute } from '@tanstack/react-router';
 import { useSession } from '@/lib/auth-client';
 import { PortalShell } from '@/components/portal/portal-shell';
+import { LoadingShell } from '@/components/loading-shell';
 
 export const Route = createFileRoute('/portal')({
   component: PortalLayout,
@@ -10,11 +11,7 @@ function PortalLayout() {
   const { data: session, isPending } = useSession();
 
   if (isPending) {
-    return (
-      <main className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-body text-muted-foreground">Loading...</p>
-      </main>
-    );
+    return <LoadingShell />;
   }
 
   if (!session) {

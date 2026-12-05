@@ -76,12 +76,12 @@ export function LinkVersionDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-h2">Add Link Version</DialogTitle>
+          <DialogTitle className="text-h2">Add link version</DialogTitle>
           <DialogDescription>
             Add an external link to{' '}
             <span className="font-medium text-foreground">{deliverableTitle}</span>. It becomes{' '}
-            <span className="font-mono tabular-nums">v{nextVersionNumber}</span>; previous versions
-            are preserved.
+            <span className="font-medium tabular-nums">v{nextVersionNumber}</span>; previous
+            versions are preserved.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
@@ -89,6 +89,8 @@ export function LinkVersionDialog({
             <Label htmlFor="link-version-url">External URL</Label>
             <Input
               id="link-version-url"
+              aria-invalid={!!errors.externalUrl}
+              aria-describedby={errors.externalUrl ? 'link-version-url-error' : undefined}
               placeholder="https://figma.com/file/..."
               inputMode="url"
               autoFocus
@@ -96,7 +98,9 @@ export function LinkVersionDialog({
               {...register('externalUrl')}
             />
             {errors.externalUrl && (
-              <p className="text-caption text-error">{errors.externalUrl.message}</p>
+              <p id="link-version-url-error" className="text-caption text-error">
+                {errors.externalUrl.message}
+              </p>
             )}
           </div>
 
@@ -105,7 +109,7 @@ export function LinkVersionDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={createLinkVersion.isPending}>
-              {createLinkVersion.isPending ? 'Adding...' : 'Add Link'}
+              {createLinkVersion.isPending ? 'Adding…' : 'Add link'}
             </Button>
           </DialogFooter>
         </form>

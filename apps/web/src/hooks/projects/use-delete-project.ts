@@ -1,4 +1,4 @@
-import { ApiError, apiFetch } from '@/lib/api';
+import { apiFetch, apiErrorMessage } from '@/lib/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -15,11 +15,10 @@ export function useDeleteProject() {
     mutationFn: deleteProject,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
-      toast.success('Project deleted successfully');
+      toast.success('Project deleted');
     },
     onError: (error) => {
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to delete project. Please try again';
+      const message = apiErrorMessage(error, 'Failed to delete project. Try again');
       toast.error('Failed to delete project', {
         description: message,
       });

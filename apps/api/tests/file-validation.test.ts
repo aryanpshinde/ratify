@@ -27,6 +27,12 @@ describe('file validation', () => {
     expect(resolveFileMimeType('artifact', 'application/pdf')).toBe('application/pdf');
   });
 
+  it('does not trust the declared type when an unmapped extension is present', () => {
+    expect(resolveFileMimeType('payload.html', 'image/png')).toBeNull();
+    expect(resolveFileMimeType('archive.tar.gz', 'application/zip')).toBeNull();
+    expect(resolveFileMimeType('notes.exe', 'application/pdf')).toBeNull();
+  });
+
   it('rejects disallowed and unknown types', () => {
     expect(resolveFileMimeType('payload.html', 'text/html')).toBeNull();
     expect(resolveFileMimeType('payload.svg', 'image/svg+xml')).toBeNull();

@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft, Banknote, Calendar, UserPlus } from 'lucide-react';
 import { useProject } from '@/hooks/projects/use-project';
+import { ApiError } from '@/lib/api';
+import { QueryError } from '@/components/query-error';
 import { useUpdateProject } from '@/hooks/projects/use-update-project';
 import { ProjectDeliverablesSection } from '@/components/deliverables/project-deliverables-section';
+import { PortalActivityFeed } from '@/components/portal/portal-activity-feed';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -54,11 +57,12 @@ function ProjectDetailSkeleton() {
 
 function ProjectDetailPage() {
   const { projectId } = Route.useParams();
-  const { data: project, isPending, isError } = useProject(projectId);
+  const { data: project, isPending, isError, error, isFetching, refetch } = useProject(projectId);
   const {
     data: invitations,
     isPending: invitesPending,
     isError: invitesError,
+    refetch: refetchInvitations,
   } = useInvitations(projectId);
   const [inviteOpen, setInviteOpen] = useState(false);
   const updateProject = useUpdateProject();
@@ -71,12 +75,22 @@ function ProjectDetailPage() {
   if (isPending) return <ProjectDetailSkeleton />;
 
   if (isError || !project) {
+    if (isError && !(error instanceof ApiError && error.status === 404)) {
+      return (
+        <QueryError
+          title="Could not load this project"
+          description="Something went wrong on our end. Try again in a moment."
+          onRetry={() => refetch()}
+          isRetrying={isFetching}
+        />
+      );
+    }
     return (
       <div className="flex flex-col items-center justify-center py-24">
         <p className="text-body text-muted-foreground">Project not found.</p>
         <Link to="/admin">
           <Button variant="outline" className="mt-4">
-            Back to Dashboard
+            Back to dashboard
           </Button>
         </Link>
       </div>
@@ -85,7 +99,7 @@ function ProjectDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumb className="hidden lg:block">
+      <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink
@@ -106,8 +120,9 @@ function ProjectDetailPage() {
           <Tooltip>
             <TooltipTrigger
               render={
-                <Button variant="ghost" size="icon-sm" aria-label="Back to dashboard">
+                <Button variant="ghost" size="sm" aria-label="Back to dashboard">
                   <ArrowLeft />
+                  <span className="hidden sm:inline">Back</span>
                 </Button>
               }
             />
@@ -115,7 +130,7 @@ function ProjectDetailPage() {
           </Tooltip>
         </Link>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
-          <h2 className="min-w-0 text-h1 break-words text-foreground">{project.title}</h2>
+          <h1 className="min-w-0 text-h1 break-words text-foreground">{project.title}</h1>
           <Select
             value={project.status}
             items={statusOptions}
@@ -142,15 +157,10 @@ function ProjectDetailPage() {
         </div>
       </div>
 
-      <p className="text-body text-muted-foreground">
-        {project.clientName}
-        {project.clientCompany ? ` · ${project.clientCompany}` : ''}
-      </p>
-
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
           {project.description && (
-            <Card className="noise-overlay">
+            <Card>
               <CardHeader>
                 <CardTitle className="text-h3">Description</CardTitle>
               </CardHeader>
@@ -161,11 +171,20 @@ function ProjectDetailPage() {
           )}
 
           <ProjectDeliverablesSection projectId={projectId} projectTitle={project.title} />
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-h3">Activity</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <PortalActivityFeed projectId={projectId} viewerRole="admin" />
+            </CardContent>
+          </Card>
         </div>
 
         <div className="space-y-4">
           {(project.deadline || project.budgetDisplay) && (
-            <Card className="noise-overlay">
+            <Card>
               <CardHeader>
                 <CardTitle className="text-h3">Details</CardTitle>
               </CardHeader>
@@ -174,15 +193,13 @@ function ProjectDetailPage() {
                   {project.deadline && (
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Calendar size={16} strokeWidth={1.5} aria-hidden="true" />
-                      <span className="font-mono tabular-nums">
-                        Due {formatDeadline(project.deadline)}
-                      </span>
+                      <span className="tabular-nums">Due {formatDeadline(project.deadline)}</span>
                     </div>
                   )}
                   {project.budgetDisplay && (
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Banknote size={16} strokeWidth={1.5} aria-hidden="true" />
-                      <span className="font-mono tabular-nums">{project.budgetDisplay}</span>
+                      <span className="tabular-nums">{project.budgetDisplay}</span>
                     </div>
                   )}
                 </div>
@@ -190,7 +207,7 @@ function ProjectDetailPage() {
             </Card>
           )}
 
-          <Card className="noise-overlay">
+          <Card>
             <CardHeader>
               <CardTitle className="text-h3">Client</CardTitle>
             </CardHeader>
@@ -203,13 +220,13 @@ function ProjectDetailPage() {
           </Card>
         </div>
       </div>
-      <Card className="noise-overlay">
+      <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-h3">Client Access</CardTitle>
+            <CardTitle className="text-h3">Client access</CardTitle>
             <Button size="sm" onClick={() => setInviteOpen(true)}>
               <UserPlus />
-              Invite Client
+              Invite client
             </Button>
           </div>
         </CardHeader>
@@ -218,6 +235,7 @@ function ProjectDetailPage() {
             invitations={invitations}
             isPending={invitesPending}
             isError={invitesError}
+            onRetry={() => refetchInvitations()}
             projectId={projectId}
           />
         </CardContent>

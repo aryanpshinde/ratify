@@ -32,11 +32,10 @@ export function DeleteProjectDialog({ open, onOpenChange, project }: DeleteProje
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-h2">Delete Project</DialogTitle>
+          <DialogTitle className="text-h2">Delete project</DialogTitle>
           <DialogDescription>
-            Are you sure you want to delete {project?.title ? `"${project.title}"` : 'this project'}
-            ? This action cannot be undone and will permanently remove all deliverables, feedback,
-            and activity history.
+            {project?.title ? `"${project.title}"` : 'This project'} will be permanently deleted,
+            along with all its deliverables, feedback, and activity history. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -54,7 +53,7 @@ export function DeleteProjectDialog({ open, onOpenChange, project }: DeleteProje
             onClick={handleDelete}
             disabled={deleteProject.isPending}
           >
-            {deleteProject.isPending ? 'Deleting...' : 'Delete'}
+            {deleteProject.isPending ? 'Deleting…' : 'Delete project'}
           </Button>
         </DialogFooter>
       </DialogContent>

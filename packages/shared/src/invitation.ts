@@ -9,12 +9,17 @@ export const invitationResponseSchema = z.object({
   id: z.uuid(),
   projectId: z.uuid(),
   email: z.email(),
-  token: z.string().min(64).max(255),
   expiresAt: z.iso.datetime(),
   invitedBy: z.uuid().nullable(),
   acceptedAt: z.iso.datetime().nullable(),
   revokedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
+});
+
+// The raw token is returned exactly once, in the create response. At rest
+// only its sha256 hash is stored, and list responses never include it.
+export const createdInvitationResponseSchema = invitationResponseSchema.extend({
+  token: z.string().min(64).max(255),
 });
 
 export const invitationPreviewSchema = z.object({
@@ -26,4 +31,5 @@ export const invitationPreviewSchema = z.object({
 
 export type CreateInvitationInput = z.infer<typeof createInvitationSchema>;
 export type InvitationResponse = z.infer<typeof invitationResponseSchema>;
+export type CreatedInvitationResponse = z.infer<typeof createdInvitationResponseSchema>;
 export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;

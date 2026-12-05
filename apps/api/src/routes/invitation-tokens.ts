@@ -1,13 +1,59 @@
 import { Hono } from 'hono';
 import { db } from '../db/index.js';
-import { getSession } from '../lib/session.js';
-import { and, eq } from 'drizzle-orm';
+import { requireSession } from '../lib/session.js';
+import { and, eq, isNull } from 'drizzle-orm';
 import { projects, clients, projectMembers, invitations } from '../db/schema.js';
-import { emailsMatch, isInviteExpired, isTokenShapeValid } from '../lib/invitation-guards.js';
+import {
+  emailsMatch,
+  hashInvitationToken,
+  isInviteExpired,
+  isTokenShapeValid,
+} from '../lib/invitation-guards.js';
 
 const invitationTokenRoutes = new Hono();
 
+// Unauthenticated preview enumeration guard: 10 lookups/min per IP.
+// In-memory is fine for the single-process deployment; resets on restart.
+const previewHits = new Map<string, { count: number; start: number }>();
+
+function isPreviewRateLimited(key: string): boolean {
+  const now = Date.now();
+  const hit = previewHits.get(key);
+  if (!hit || now - hit.start > 60_000) {
+    if (!hit) {
+      // Bound memory even under a flood of distinct keys: evict oldest first.
+      while (previewHits.size >= 1000) {
+        const oldest = previewHits.keys().next().value;
+        if (oldest === undefined) break;
+        previewHits.delete(oldest);
+      }
+    }
+    previewHits.set(key, { count: 1, start: now });
+    return false;
+  }
+  hit.count += 1;
+  return hit.count > 10;
+}
+
+type InvitationRow = typeof invitations.$inferSelect;
+
+async function findInviteByToken(raw: string): Promise<InvitationRow | null> {
+  const [invite] = await db
+    .select()
+    .from(invitations)
+    .where(eq(invitations.token, hashInvitationToken(raw)))
+    .limit(1);
+  return invite ?? null;
+}
+
 invitationTokenRoutes.get('/:token', async (c) => {
+  // Rightmost entry is appended by the nearest proxy (Render edge); earlier
+  // entries are client-controlled and must not be trusted for keying.
+  const ipKey = c.req.header('x-forwarded-for')?.split(',').pop()?.trim() || 'unknown';
+  if (isPreviewRateLimited(ipKey)) {
+    return c.json({ status: 'error', message: 'Too many requests' }, 429);
+  }
+
   const { token } = c.req.param();
 
   const raw = token?.trim() ?? '';
@@ -15,7 +61,7 @@ invitationTokenRoutes.get('/:token', async (c) => {
     return c.json({ status: 'error', message: 'Invalid invitation' }, 400);
   }
 
-  const [invite] = await db.select().from(invitations).where(eq(invitations.token, raw)).limit(1);
+  const invite = await findInviteByToken(raw);
   if (!invite) {
     return c.json({ status: 'error', message: 'Invalid invitation' }, 404);
   }
@@ -52,10 +98,7 @@ invitationTokenRoutes.get('/:token', async (c) => {
 });
 
 invitationTokenRoutes.post('/:token/accept', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
   const { token } = c.req.param();
 
@@ -64,7 +107,7 @@ invitationTokenRoutes.post('/:token/accept', async (c) => {
     return c.json({ status: 'error', message: 'Invalid invitation' }, 400);
   }
 
-  const [invite] = await db.select().from(invitations).where(eq(invitations.token, raw)).limit(1);
+  const invite = await findInviteByToken(raw);
   if (!invite) {
     return c.json({ status: 'error', message: 'Invalid invitation' }, 404);
   }
@@ -111,8 +154,35 @@ invitationTokenRoutes.post('/:token/accept', async (c) => {
   }
 
   const result = await db.transaction(async (tx) => {
+    const [lockedInvite] = await tx
+      .select({
+        acceptedAt: invitations.acceptedAt,
+        revokedAt: invitations.revokedAt,
+        expiresAt: invitations.expiresAt,
+      })
+      .from(invitations)
+      .where(eq(invitations.id, invite.id))
+      .limit(1)
+      .for('update');
+
+    if (
+      !lockedInvite ||
+      lockedInvite.acceptedAt !== null ||
+      lockedInvite.revokedAt !== null ||
+      isInviteExpired(lockedInvite.expiresAt)
+    ) {
+      return { conflict: 'gone' as const };
+    }
+
     if (client.userId === null) {
-      await tx.update(clients).set({ userId: session.user.id }).where(eq(clients.id, client.id));
+      const linked = await tx
+        .update(clients)
+        .set({ userId: session.user.id })
+        .where(and(eq(clients.id, client.id), isNull(clients.userId)))
+        .returning({ id: clients.id });
+      if (!linked[0]) {
+        return { conflict: 'linked' as const };
+      }
     }
 
     const [existing] = await tx
@@ -137,13 +207,34 @@ invitationTokenRoutes.post('/:token/accept', async (c) => {
         .onConflictDoNothing();
     }
 
-    await tx
+    const accepted = await tx
       .update(invitations)
       .set({ acceptedAt: new Date() })
-      .where(eq(invitations.id, invite.id));
+      .where(
+        and(
+          eq(invitations.id, invite.id),
+          isNull(invitations.acceptedAt),
+          isNull(invitations.revokedAt),
+        ),
+      )
+      .returning({ id: invitations.id });
+
+    if (!accepted[0]) {
+      return { conflict: 'gone' as const };
+    }
 
     return { projectId: invite.projectId };
   });
+
+  if ('conflict' in result) {
+    if (result.conflict === 'linked') {
+      return c.json(
+        { status: 'error', message: 'Client is already linked to another account' },
+        409,
+      );
+    }
+    return c.json({ status: 'error', message: 'Invitation is no longer valid' }, 410);
+  }
 
   return c.json({ status: 'ok', data: result }, 200);
 });

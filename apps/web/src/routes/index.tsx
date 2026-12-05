@@ -2,6 +2,7 @@ import { Navigate, createFileRoute } from '@tanstack/react-router';
 import { useSession } from '@/lib/auth-client';
 import { useClients } from '@/hooks/clients/use-clients';
 import { usePortalProjects } from '@/hooks/portal/use-portal-projects';
+import { LoadingShell } from '@/components/loading-shell';
 
 export const Route = createFileRoute('/')({
   component: RootDispatcher,
@@ -13,11 +14,7 @@ function RootDispatcher() {
   const { data: portalProjects, isPending: portalPending } = usePortalProjects(!!session);
 
   if (isPending || (session && (clientsPending || portalPending))) {
-    return (
-      <main className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-body text-muted-foreground">Loading...</p>
-      </main>
-    );
+    return <LoadingShell />;
   }
 
   if (!session) {

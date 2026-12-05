@@ -12,7 +12,7 @@ export function PortalDeliverableCard({ deliverable }: PortalDeliverableCardProp
   const latest = deliverable.latestVersion;
 
   return (
-    <Card className="noise-overlay">
+    <Card>
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="break-words text-h3">{deliverable.title}</CardTitle>
@@ -34,7 +34,8 @@ export function PortalDeliverableCard({ deliverable }: PortalDeliverableCardProp
               projectId: deliverable.projectId,
               deliverableId: deliverable.id,
             }}
-            className="inline-flex items-center gap-1.5 rounded-md text-caption font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            aria-label={`View deliverable ${deliverable.title}`}
+            className="inline-flex items-center gap-1.5 rounded-md text-caption font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             View deliverable
           </Link>

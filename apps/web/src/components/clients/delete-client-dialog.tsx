@@ -32,10 +32,10 @@ export function DeleteClientDialog({ open, onOpenChange, client }: DeleteClientD
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-h2">Delete Client</DialogTitle>
+          <DialogTitle className="text-h2">Delete client</DialogTitle>
           <DialogDescription>
-            Are you sure you want to delete {client?.name ? `"${client.name}"` : 'this client'}?
-            This action cannot be undone and will also delete their projects.
+            {client?.name ? `"${client.name}"` : 'This client'} will be permanently deleted, along
+            with their projects. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -53,7 +53,7 @@ export function DeleteClientDialog({ open, onOpenChange, client }: DeleteClientD
             onClick={handleDelete}
             disabled={deleteClient.isPending}
           >
-            {deleteClient.isPending ? 'Deleting...' : 'Delete'}
+            {deleteClient.isPending ? 'Deleting…' : 'Delete client'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -19,6 +19,12 @@ export function timeAgo(date: Date | string): string {
   return formatDate(date);
 }
 
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1048576).toFixed(1)} MB`;
+}
+
 export function formatDeadline(deadline: string): string {
   return new Date(`${deadline}T00:00:00`).toLocaleDateString('en-US', {
     month: 'short',

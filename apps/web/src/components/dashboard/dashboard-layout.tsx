@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from '@tanstack/react-router';
 import { LayoutDashboard, LogOut, Menu, Users } from 'lucide-react';
-import { signOut } from '@/lib/auth-client';
+import { useLogout } from '@/hooks/use-logout';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -28,10 +27,10 @@ interface DashboardLayoutProps {
 }
 
 const navLinkClasses =
-  'rounded-lg px-2.5 py-1 text-body-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
+  'rounded-lg px-2.5 py-1 text-body-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 const drawerLinkClasses =
-  'flex items-center gap-2.5 rounded-lg px-3 py-2 text-body-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
+  'flex items-center gap-2.5 rounded-lg px-3 py-2 text-body-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 const navItems = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
@@ -39,9 +38,8 @@ const navItems = [
 ] as const;
 
 export function DashboardLayout({ session, children }: DashboardLayoutProps) {
-  const [loggingOut, setLoggingOut] = useState(false);
+  const { loggingOut, handleLogout } = useLogout();
   const [navOpen, setNavOpen] = useState(false);
-  const queryClient = useQueryClient();
   const pathname = useLocation().pathname;
 
   useEffect(() => {
@@ -49,21 +47,17 @@ export function DashboardLayout({ session, children }: DashboardLayoutProps) {
     setNavOpen(false);
   }, [pathname]);
 
-  const handleLogout = async () => {
-    setLoggingOut(true);
-    try {
-      await signOut();
-      queryClient.clear();
-    } finally {
-      setLoggingOut(false);
-    }
-  };
-
   const initials = getInitials(session.user.name, session.user.email);
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card noise-overlay">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-popover focus:px-3 focus:py-2 focus:text-body-sm focus:text-foreground"
+      >
+        Skip to content
+      </a>
+      <header className="border-b border-border bg-card">
         <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-4 lg:gap-6">
             <Sheet open={navOpen} onOpenChange={setNavOpen}>
@@ -108,10 +102,16 @@ export function DashboardLayout({ session, children }: DashboardLayoutProps) {
                       <AvatarFallback>{initials}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <p className="truncate text-body-sm font-medium text-foreground">
+                      <p
+                        className="truncate text-body-sm font-medium text-foreground"
+                        title={session.user.name}
+                      >
                         {session.user.name}
                       </p>
-                      <p className="truncate font-mono text-caption text-muted-foreground">
+                      <p
+                        className="truncate font-mono text-caption text-muted-foreground"
+                        title={session.user.email}
+                      >
                         {session.user.email}
                       </p>
                     </div>
@@ -120,7 +120,12 @@ export function DashboardLayout({ session, children }: DashboardLayoutProps) {
               </SheetContent>
             </Sheet>
 
-            <h1 className="text-h2 text-foreground">Ratify</h1>
+            <Link
+              to="/admin"
+              className="text-h2 font-bold tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Ratify
+            </Link>
 
             <nav className="hidden items-center gap-1 lg:flex">
               <Link
@@ -149,8 +154,16 @@ export function DashboardLayout({ session, children }: DashboardLayoutProps) {
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             <div className="hidden flex-col items-end lg:flex">
-              <span className="text-body-sm font-medium text-foreground">{session.user.name}</span>
-              <span className="font-mono text-caption text-muted-foreground">
+              <span
+                className="max-w-56 truncate text-body-sm font-medium text-foreground"
+                title={session.user.name}
+              >
+                {session.user.name}
+              </span>
+              <span
+                className="max-w-56 truncate font-mono text-caption text-muted-foreground"
+                title={session.user.email}
+              >
                 {session.user.email}
               </span>
             </div>
@@ -160,7 +173,7 @@ export function DashboardLayout({ session, children }: DashboardLayoutProps) {
               disabled={loggingOut}
               className="hidden lg:inline-flex"
             >
-              {loggingOut ? 'Logging Out...' : 'Log Out'}
+              {loggingOut ? 'Logging out…' : 'Log out'}
             </Button>
             <Button
               variant="outline"
@@ -175,7 +188,9 @@ export function DashboardLayout({ session, children }: DashboardLayoutProps) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl p-4 sm:p-6">{children}</main>
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl p-4 sm:p-6">
+        {children}
+      </main>
     </div>
   );
 }

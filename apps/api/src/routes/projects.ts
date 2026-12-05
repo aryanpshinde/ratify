@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
 import { db } from '../db/index.js';
 import { projects, clients, deliverables, deliverableVersions } from '../db/schema.js';
-import { getSession } from '../lib/session.js';
+import { requireSession } from '../lib/session.js';
 import { requireProjectAccess, userCanManageProject } from '../lib/access.js';
-import { getUuidParam } from '../lib/params.js';
+import { requireUuidParam } from '../lib/params.js';
 import { logActivity } from '../lib/activity.js';
 import { sweepFileKeys } from '../lib/storage.js';
 import { createProjectSchema, updateProjectSchema } from '@ratify/shared';
@@ -12,10 +12,7 @@ import { desc, eq, and, isNotNull } from 'drizzle-orm';
 const projectRoutes = new Hono();
 
 projectRoutes.get('/', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
   const rows = await db
     .select({
@@ -42,10 +39,7 @@ projectRoutes.get('/', async (c) => {
 });
 
 projectRoutes.post('/', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
   let body: unknown;
   try {
@@ -113,15 +107,9 @@ projectRoutes.post('/', async (c) => {
 });
 
 projectRoutes.get('/:id', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const id = getUuidParam(c, 'id');
-  if (!id) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const id = requireUuidParam(c, 'id');
 
   const access = await requireProjectAccess(db, id, session.user.id);
   if (!access) {
@@ -157,15 +145,9 @@ projectRoutes.get('/:id', async (c) => {
 });
 
 projectRoutes.patch('/:id', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const id = getUuidParam(c, 'id');
-  if (!id) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const id = requireUuidParam(c, 'id');
 
   let body: unknown;
   try {
@@ -187,7 +169,7 @@ projectRoutes.patch('/:id', async (c) => {
     return c.json({ status: 'error', message: 'Project not found' }, 404);
   }
 
-  if (!access.isOwner && access.role !== 'admin') {
+  if (!access.isOwner) {
     return c.json({ status: 'error', message: 'Forbidden' }, 403);
   }
 
@@ -214,7 +196,13 @@ projectRoutes.patch('/:id', async (c) => {
     payload['budgetDisplay'] = data.budgetDisplay === '' ? null : data.budgetDisplay;
 
   const updated = await db.transaction(async (tx) => {
-    if (data.status !== undefined && data.status !== existing.status) {
+    const [row] = await tx
+      .update(projects)
+      .set(payload)
+      .where(and(eq(projects.id, id), userCanManageProject(projects.id, session.user.id)))
+      .returning();
+
+    if (row && data.status !== undefined && data.status !== existing.status) {
       await logActivity(
         {
           projectId: existing.id,
@@ -231,12 +219,6 @@ projectRoutes.patch('/:id', async (c) => {
       );
     }
 
-    const [row] = await tx
-      .update(projects)
-      .set(payload)
-      .where(and(eq(projects.id, id), userCanManageProject(projects.id, session.user.id)))
-      .returning();
-
     return row;
   });
 
@@ -248,15 +230,9 @@ projectRoutes.patch('/:id', async (c) => {
 });
 
 projectRoutes.delete('/:id', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const id = getUuidParam(c, 'id');
-  if (!id) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const id = requireUuidParam(c, 'id');
 
   const [existing] = await db
     .select({ id: projects.id })

@@ -29,20 +29,20 @@ export function SignupForm() {
       });
       if (res.error) {
         form.setError('root', {
-          message: res.error.message || 'Signup failed. Please try again.',
+          message: res.error.message || 'Signup failed. Try again.',
         });
         return;
       }
       sessionStorage.setItem(JUST_SIGNED_UP_KEY, '1');
     } catch {
       form.setError('root', {
-        message: 'Network error. Please check your connection and try again.',
+        message: 'Network error. Check your connection and try again.',
       });
     }
   };
 
   return (
-    <Card className="w-full max-w-md noise-overlay bg-card [--card-spacing:--spacing(6)]">
+    <Card className="w-full max-w-md bg-card [--card-spacing:--spacing(6)]">
       <CardHeader>
         <CardTitle className="text-h2">Create an account</CardTitle>
         <CardDescription>Enter your details to get started with Ratify</CardDescription>
@@ -50,9 +50,10 @@ export function SignupForm() {
       <CardContent>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="name">Full Name</Label>
+            <Label htmlFor="name">Full name</Label>
             <Input
               id="name"
+              aria-describedby={errors.name ? 'name-error' : undefined}
               type="text"
               autoComplete="name"
               placeholder="Jane Doe"
@@ -60,12 +61,17 @@ export function SignupForm() {
               aria-invalid={!!errors.name}
               {...form.register('name')}
             />
-            {errors.name && <p className="text-caption text-error">{errors.name.message}</p>}
+            {errors.name && (
+              <p id="name-error" className="text-caption text-error">
+                {errors.name.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
+              aria-describedby={errors.email ? 'email-error' : undefined}
               type="email"
               autoComplete="email"
               placeholder="you@example.com"
@@ -73,12 +79,17 @@ export function SignupForm() {
               aria-invalid={!!errors.email}
               {...form.register('email')}
             />
-            {errors.email && <p className="text-caption text-error">{errors.email.message}</p>}
+            {errors.email && (
+              <p id="email-error" className="text-caption text-error">
+                {errors.email.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="password">Password</Label>
             <Input
               id="password"
+              aria-describedby={errors.password ? 'password-error password-hint' : 'password-hint'}
               type="password"
               autoComplete="new-password"
               className="h-9"
@@ -86,13 +97,21 @@ export function SignupForm() {
               {...form.register('password')}
             />
             {errors.password && (
-              <p className="text-caption text-error">{errors.password.message}</p>
+              <p id="password-error" className="text-caption text-error">
+                {errors.password.message}
+              </p>
             )}
-            <p className="text-caption text-muted-foreground">Must be at least 8 characters.</p>
+            <p id="password-hint" className="text-caption text-muted-foreground">
+              Must be at least 8 characters.
+            </p>
           </div>
-          {errors.root?.message && <p className="text-caption text-error">{errors.root.message}</p>}
+          {errors.root?.message && (
+            <p role="alert" className="text-caption text-error">
+              {errors.root.message}
+            </p>
+          )}
           <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating account...' : 'Sign up'}
+            {isSubmitting ? 'Creating account…' : 'Sign up'}
           </Button>
         </form>
       </CardContent>

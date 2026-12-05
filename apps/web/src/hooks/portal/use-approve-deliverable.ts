@@ -24,10 +24,6 @@ export function useApproveDeliverable() {
       toast.success('Deliverable approved');
     },
     onError: (error) =>
-      showMutationError(
-        error,
-        'Failed to approve deliverable',
-        'Failed to approve. Please try again',
-      ),
+      showMutationError(error, 'Failed to approve deliverable', 'Failed to approve. Try again'),
   });
 }

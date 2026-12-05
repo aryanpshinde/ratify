@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { PartyPopper } from 'lucide-react';
-import { toast } from 'sonner';
+import { QueryError } from '@/components/query-error';
 import { useProjects } from '@/hooks/projects/use-projects';
 import type { ProjectListItem } from '@ratify/shared';
 import { useUpdateProject } from '@/hooks/projects/use-update-project';
@@ -10,7 +10,6 @@ import { ProjectsEmptyState } from '@/components/projects/projects-empty-state';
 import { CreateProjectDialog } from '@/components/projects/create-project-dialog';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { DashboardSkeleton } from '@/components/dashboard/dashboard-skeleton';
-import { RecentProjectsSection } from '@/components/projects/dashboard/recent-projects-section';
 import { ProjectStatusSection } from '@/components/projects/dashboard/project-status-section';
 import { ArchivedProjectsSection } from '@/components/projects/dashboard/archived-projects-section';
 import { Button } from '@/components/ui/button';
@@ -31,7 +30,7 @@ export const Route = createFileRoute('/admin/')({
 
 function DashboardHome() {
   const { data: session } = useSession();
-  const { data: projects, isPending, isError, error } = useProjects();
+  const { data: projects, isPending, isError, isFetching, refetch } = useProjects();
   const navigate = useNavigate();
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -54,15 +53,6 @@ function DashboardHome() {
     setWelcomeOpen(true);
   }, []);
 
-  useEffect(() => {
-    if (isError) {
-      toast.error('Failed to load projects', {
-        description: error?.message || 'Please try again later.',
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isError]);
-
   const dashboard = useMemo(() => {
     if (!projects) return null;
     const counts = {
@@ -75,7 +65,7 @@ function DashboardHome() {
       projects: projects.filter((p) => p.status === group.status),
     })).filter((group) => group.projects.length > 0);
     const archived = projects.filter((p) => p.status === 'archived');
-    return { counts, groups, archived, recent: projects.slice(0, 5), total: projects.length };
+    return { counts, groups, archived, total: projects.length };
   }, [projects]);
 
   const name = session?.user.name;
@@ -88,13 +78,22 @@ function DashboardHome() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-h1 text-foreground">Dashboard</h2>
+        <h1 className="text-h1 text-foreground">Dashboard</h1>
         {dashboard && dashboard.total > 0 && (
-          <Button onClick={() => setCreateOpen(true)}>New Project</Button>
+          <Button onClick={() => setCreateOpen(true)}>New project</Button>
         )}
       </div>
 
       {isPending && <DashboardSkeleton />}
+
+      {!isPending && isError && (
+        <QueryError
+          title="Could not load your projects"
+          description="Something went wrong on our end. Try again in a moment."
+          onRetry={() => refetch()}
+          isRetrying={isFetching}
+        />
+      )}
 
       {!isPending && !isError && dashboard && dashboard.total === 0 && (
         <ProjectsEmptyState onCreateClick={() => setCreateOpen(true)} />
@@ -104,23 +103,27 @@ function DashboardHome() {
         <>
           <div className="grid gap-4 sm:grid-cols-3">
             <StatCard
-              label="Active Projects"
+              label="Active projects"
               value={dashboard.counts.active}
-              hint={dashboard.counts.active === 0 ? 'Create a project to get started' : undefined}
+              hint={
+                dashboard.counts.active === 0
+                  ? 'No projects are planning or in progress'
+                  : undefined
+              }
             />
             <StatCard
-              label="Awaiting Review"
+              label="In Review"
               value={dashboard.counts.review}
-              hint={dashboard.counts.review === 0 ? 'Nothing waiting on clients' : undefined}
+              hint={
+                dashboard.counts.review === 0 ? 'No projects are waiting on clients' : undefined
+              }
             />
             <StatCard
               label="Completed"
               value={dashboard.counts.completed}
-              hint={dashboard.counts.completed === 0 ? 'Finished work will show here' : undefined}
+              hint={dashboard.counts.completed === 0 ? 'No completed projects yet' : undefined}
             />
           </div>
-
-          <RecentProjectsSection projects={dashboard.recent} />
 
           {dashboard.groups.map((group) => (
             <ProjectStatusSection
@@ -158,7 +161,7 @@ function DashboardHome() {
               aria-hidden="true"
               className="mx-auto text-primary"
             />
-            <DialogTitle>Account created successfully!</DialogTitle>
+            <DialogTitle>Account created</DialogTitle>
             <DialogDescription>
               Welcome to Ratify{name ? `, ${name}` : ''}. Your workspace is ready — add your first
               client to get started.

@@ -9,6 +9,7 @@
  * Run: pnpm db:seed [owner@email.com]
  */
 import { randomBytes } from 'node:crypto';
+import { hashInvitationToken } from '../lib/invitation-guards.js';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from './index.js';
 import {
@@ -365,7 +366,7 @@ async function main() {
           projectId: reviewProject.id,
           invitedBy: owner.id,
           email: client.email,
-          token: randomBytes(32).toString('hex'),
+          token: hashInvitationToken(randomBytes(32).toString('hex')),
           expiresAt: new Date(now + 5 * DAY),
           createdAt: ago(2 * DAY),
         });

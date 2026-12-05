@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DeliverableResponse } from '@ratify/shared';
-import { ApiError, apiFetch } from '@/lib/api';
+import { apiFetch, apiErrorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
 interface SubmitDeliverableVariables {
@@ -29,10 +29,7 @@ export function useSubmitDeliverable() {
       toast.success('Deliverable submitted for review');
     },
     onError: (error) => {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : 'Failed to submit deliverable. Please try again';
+      const message = apiErrorMessage(error, 'Failed to submit deliverable. Try again');
       toast.error('Failed to submit deliverable', { description: message });
     },
   });

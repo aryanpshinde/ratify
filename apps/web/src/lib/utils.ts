@@ -6,7 +6,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const linkFocusRing =
-  'rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
+  'rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export function getInitials(name: string, email: string): string {
   const fromName = name

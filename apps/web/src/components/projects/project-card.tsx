@@ -23,14 +23,14 @@ export function ProjectCard({ project, onToggleArchive, onDelete }: ProjectCardP
   const isArchived = project.status === 'archived';
 
   return (
-    <Card className="noise-overlay transition-shadow duration-200 hover:shadow-md">
+    <Card className="transition-shadow duration-200 hover:shadow-md">
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-h3">
+          <CardTitle as="h3" className="text-h3">
             <Link
               to="/admin/projects/$projectId"
               params={{ projectId: project.id }}
-              className="break-words rounded-md transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="break-words rounded-md transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {project.title}
             </Link>
@@ -72,13 +72,13 @@ export function ProjectCard({ project, onToggleArchive, onDelete }: ProjectCardP
         <CardContent>
           <div className="flex flex-wrap items-center gap-4 text-caption text-muted-foreground">
             {project.deadline && (
-              <span className="inline-flex items-center gap-1.5 font-mono">
+              <span className="inline-flex items-center gap-1.5">
                 <Calendar size={16} strokeWidth={1.5} aria-hidden="true" />
                 Due {formatDeadline(project.deadline)}
               </span>
             )}
             {project.budgetDisplay && (
-              <span className="inline-flex items-center gap-1.5 font-mono">
+              <span className="inline-flex items-center gap-1.5">
                 <Banknote size={16} strokeWidth={1.5} aria-hidden="true" />
                 {project.budgetDisplay}
               </span>

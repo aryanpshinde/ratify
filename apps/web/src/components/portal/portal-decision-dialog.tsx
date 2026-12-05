@@ -80,8 +80,8 @@ export function DecisionDialog({
           >
             {isPending
               ? decision === 'approve'
-                ? 'Approving...'
-                : 'Rejecting...'
+                ? 'Approving…'
+                : 'Rejecting…'
               : decision === 'approve'
                 ? 'Approve deliverable'
                 : 'Reject deliverable'}

@@ -27,10 +27,6 @@ export function useCreatePortalFeedback() {
       toast.success('Feedback posted');
     },
     onError: (error) =>
-      showMutationError(
-        error,
-        'Failed to post feedback',
-        'Failed to post feedback. Please try again',
-      ),
+      showMutationError(error, 'Failed to post feedback', 'Failed to post feedback. Try again'),
   });
 }

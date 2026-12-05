@@ -28,13 +28,18 @@ function ReplyBox({ parentId, pending, onSend, onClose }: ReplyBoxProps) {
     <div className="mt-3 space-y-2">
       <Textarea
         aria-label="Write a reply"
-        placeholder="Write a reply..."
+        aria-describedby={error ? 'reply-error' : undefined}
+        placeholder="Write a reply…"
         value={body}
         maxLength={2000}
         rows={2}
         onChange={(event) => setBody(event.target.value)}
       />
-      {error && <p className="text-caption text-error">{error}</p>}
+      {error && (
+        <p id="reply-error" role="alert" className="text-caption text-error">
+          {error}
+        </p>
+      )}
       <div className="flex items-center justify-end gap-2">
         <Button type="button" variant="ghost" size="xs" onClick={onClose}>
           Cancel
@@ -58,7 +63,7 @@ function ReplyBox({ parentId, pending, onSend, onClose }: ReplyBoxProps) {
             });
           }}
         >
-          {pending ? 'Posting...' : 'Post reply'}
+          {pending ? 'Posting…' : 'Post reply'}
         </Button>
       </div>
     </div>
@@ -91,9 +96,7 @@ export function FeedbackThreads({
           v{versionNumber}
         </span>
       )}
-      <span className="font-mono text-caption text-muted-foreground tabular-nums">
-        {timeAgo(createdAt)}
-      </span>
+      <span className="text-caption text-muted-foreground tabular-nums">{timeAgo(createdAt)}</span>
     </div>
   );
 
@@ -128,6 +131,7 @@ export function FeedbackThreads({
                         type="button"
                         variant="ghost"
                         size="xs"
+                        aria-label={`Reply to ${thread.author.name ?? 'this comment'}`}
                         onClick={() => setOpenReplyId(thread.id)}
                       >
                         <MessageCircle />

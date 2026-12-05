@@ -24,10 +24,6 @@ export function useRejectDeliverable() {
       toast.success('Deliverable rejected');
     },
     onError: (error) =>
-      showMutationError(
-        error,
-        'Failed to reject deliverable',
-        'Failed to reject. Please try again',
-      ),
+      showMutationError(error, 'Failed to reject deliverable', 'Failed to reject. Try again'),
   });
 }

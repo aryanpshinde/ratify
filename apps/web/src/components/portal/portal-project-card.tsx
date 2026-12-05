@@ -14,9 +14,9 @@ export function PortalProjectCard({ project }: PortalProjectCardProps) {
     <Link
       to="/portal/projects/$projectId"
       params={{ projectId: project.id }}
-      className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Card className="noise-overlay">
+      <Card>
         <CardHeader>
           <div className="flex items-start justify-between gap-2">
             <CardTitle className="break-words text-h3">{project.title}</CardTitle>

@@ -5,8 +5,8 @@ import {
   type DeliverableStatus,
   type MemberRole,
 } from '@ratify/shared';
-import { getSession } from './session.js';
-import { getUuidParam } from './params.js';
+import { requireSession } from './session.js';
+import { requireUuidParam } from './params.js';
 import {
   createFeedbackRow,
   listFeedbackThreads,
@@ -32,15 +32,9 @@ export function registerFeedbackRoutes(
   authorRole: MemberRole,
 ): void {
   app.get(`${prefix}/:id/feedback`, async (c) => {
-    const session = await getSession(c);
-    if (!session) {
-      return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-    }
+    const session = await requireSession(c);
 
-    const id = getUuidParam(c, 'id');
-    if (!id) {
-      return c.json({ status: 'error', message: 'Invalid id' }, 400);
-    }
+    const id = requireUuidParam(c, 'id');
 
     const access = await resolver(id, session.user.id);
     if (!access) {
@@ -62,15 +56,9 @@ export function registerFeedbackRoutes(
   });
 
   app.post(`${prefix}/:id/feedback`, async (c) => {
-    const session = await getSession(c);
-    if (!session) {
-      return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-    }
+    const session = await requireSession(c);
 
-    const id = getUuidParam(c, 'id');
-    if (!id) {
-      return c.json({ status: 'error', message: 'Invalid id' }, 400);
-    }
+    const id = requireUuidParam(c, 'id');
 
     const access = await resolver(id, session.user.id);
     if (!access) {
@@ -123,6 +111,13 @@ export function registerFeedbackRoutes(
       targets.versionNumber,
       session.user.name,
     );
+
+    if (!created) {
+      return c.json(
+        { status: 'error', message: 'Feedback can only be left on submitted deliverables' },
+        403,
+      );
+    }
 
     return c.json({ status: 'ok', data: created }, 201);
   });

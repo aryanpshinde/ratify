@@ -3,6 +3,7 @@ import {
   decodeActivityCursor,
   encodeActivityCursor,
   activityLogPageSchema,
+  PORTAL_ACTIVITY_ACTIONS,
   ACTIVITY_PAGE_SIZE_DEFAULT,
   ACTIVITY_PAGE_SIZE_MAX,
 } from '../src/activity.js';
@@ -52,5 +53,19 @@ describe('activity page schema', () => {
     expect(parsed.success).toBe(true);
     expect(ACTIVITY_PAGE_SIZE_DEFAULT).toBe(10);
     expect(ACTIVITY_PAGE_SIZE_MAX).toBe(100);
+  });
+});
+
+describe('portal activity actions', () => {
+  it('hides pre-submission draft activity and shows client decisions', () => {
+    expect([...PORTAL_ACTIVITY_ACTIONS].sort()).toEqual(
+      [
+        'deliverable_approved',
+        'deliverable_rejected',
+        'deliverable_submitted',
+        'feedback_created',
+        'project_status_changed',
+      ].sort(),
+    );
   });
 });

@@ -11,8 +11,8 @@
     "clean": "pnpm -r exec rm -rf dist node_modules/.tmp",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run --project shared --project api",
-    "test:watch": "vitest --project shared --project api",
+    "test": "pnpm --filter @ratify/shared build && vitest run --project shared --project api --project web",
+    "test:watch": "pnpm --filter @ratify/shared build && vitest --project shared --project api --project web",
     "test:integration": "vitest run --project api-integration"
   },
   "license": "MIT",

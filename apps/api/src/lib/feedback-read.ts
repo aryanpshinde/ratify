@@ -9,6 +9,7 @@ import {
   users,
 } from '../db/schema.js';
 import {
+  canReceiveFeedback,
   type ActivityCursor,
   type CreatedFeedbackResponse,
   type FeedbackAuthorResponse,
@@ -234,8 +235,19 @@ export async function createFeedbackRow(
   input: { versionId: string; body: string; parentId?: string | undefined },
   versionNumber: number,
   actorName: string | null,
-): Promise<CreatedFeedbackResponse> {
+): Promise<CreatedFeedbackResponse | null> {
   const created = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ status: deliverables.status })
+      .from(deliverables)
+      .where(eq(deliverables.id, deliverableId))
+      .limit(1)
+      .for('update');
+
+    if (!current || !canReceiveFeedback(current.status)) {
+      return null;
+    }
+
     const [row] = await tx
       .insert(feedback)
       .values({
@@ -274,6 +286,10 @@ export async function createFeedbackRow(
 
     return row;
   });
+
+  if (!created) {
+    return null;
+  }
 
   return {
     id: created.id,

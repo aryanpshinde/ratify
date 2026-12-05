@@ -1,5 +1,5 @@
 import type { UpdateProjectInput, ProjectResponse } from '@ratify/shared';
-import { ApiError, apiFetch } from '@/lib/api';
+import { ApiError, apiFetch, apiErrorMessage } from '@/lib/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -23,12 +23,11 @@ export function useUpdateProject() {
     mutationFn: updateProject,
     onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
-      toast.success(variables.successMessage ?? 'Project updated successfully');
+      toast.success(variables.successMessage ?? 'Project updated');
     },
     onError: (error) => {
       if (error instanceof ApiError && (error.status === 409 || error.status === 400)) return;
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to update project. Please try again';
+      const message = apiErrorMessage(error, 'Failed to update project. Try again');
       toast.error('Failed to update project', {
         description: message,
       });

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { useState } from 'react';
+import { QueryError } from '@/components/query-error';
 import { useClients } from '@/hooks/clients/use-clients';
 import type { ClientResponse } from '@ratify/shared';
 import { ClientsEmptyState } from '@/components/clients/clients-empty-state';
@@ -28,7 +28,7 @@ function ClientsListSkeleton() {
     <>
       <div className="space-y-3 sm:hidden">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="rounded-lg border border-border bg-card p-4 shadow-sm">
+          <div key={i} className="rounded-lg border border-border bg-card p-4">
             <Skeleton className="h-5 w-36" />
             <Skeleton className="mt-2 h-4 w-48" />
             <div className="mt-3 flex items-center justify-end gap-2 border-t border-border-subtle pt-3">
@@ -38,7 +38,7 @@ function ClientsListSkeleton() {
           </div>
         ))}
       </div>
-      <div className="hidden overflow-x-auto rounded-lg border border-border bg-card shadow-sm sm:block">
+      <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
         <table className="w-full text-body-sm">
           <tbody className="divide-y divide-border-subtle">
             {[1, 2, 3].map((i) => (
@@ -63,25 +63,16 @@ function ClientsListSkeleton() {
 }
 
 function ClientsPage() {
-  const { data: clients, isPending, isError, error } = useClients();
+  const { data: clients, isPending, isError, isFetching, refetch } = useClients();
   const [createOpen, setCreateOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<ClientResponse | null>(null);
   const [deletingClient, setDeletingClient] = useState<ClientResponse | null>(null);
 
   const isEmpty = !isPending && !isError && clients?.length === 0;
 
-  useEffect(() => {
-    if (isError) {
-      toast.error('Failed to load clients', {
-        description: error?.message || 'Please try again later.',
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isError]);
-
   return (
     <div className="space-y-6">
-      <Breadcrumb className="hidden lg:block">
+      <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink
@@ -98,13 +89,22 @@ function ClientsPage() {
         </BreadcrumbList>
       </Breadcrumb>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-h1 text-foreground">Clients</h2>
+        <h1 className="text-h1 text-foreground">Clients</h1>
         <Button variant={isEmpty ? 'outline' : 'default'} onClick={() => setCreateOpen(true)}>
-          New Client
+          New client
         </Button>
       </div>
 
       {isPending && <ClientsListSkeleton />}
+
+      {!isPending && isError && (
+        <QueryError
+          title="Could not load your clients"
+          description="Something went wrong on our end. Try again in a moment."
+          onRetry={() => refetch()}
+          isRetrying={isFetching}
+        />
+      )}
 
       {!isPending && !isError && clients?.length === 0 && (
         <ClientsEmptyState onCreateClick={() => setCreateOpen(true)} />
@@ -114,10 +114,7 @@ function ClientsPage() {
         <>
           <div className="space-y-3 sm:hidden">
             {clients.map((client) => (
-              <div
-                key={client.id}
-                className="rounded-lg border border-border bg-card p-4 shadow-sm"
-              >
+              <div key={client.id} className="rounded-lg border border-border bg-card p-4">
                 <p className="font-medium text-foreground">{client.name}</p>
                 <p className="mt-0.5 break-all font-mono text-caption text-muted-foreground">
                   {client.email}
@@ -126,10 +123,20 @@ function ClientsPage() {
                   <p className="mt-1 text-caption text-muted-foreground">{client.company}</p>
                 )}
                 <div className="mt-3 flex items-center justify-end gap-2 border-t border-border-subtle pt-3">
-                  <Button variant="ghost" size="sm" onClick={() => setEditingClient(client)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Edit ${client.name}`}
+                    onClick={() => setEditingClient(client)}
+                  >
                     Edit
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setDeletingClient(client)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Delete ${client.name}`}
+                    onClick={() => setDeletingClient(client)}
+                  >
                     Delete
                   </Button>
                 </div>
@@ -137,7 +144,7 @@ function ClientsPage() {
             ))}
           </div>
 
-          <div className="hidden overflow-x-auto rounded-lg border border-border bg-card shadow-sm noise-overlay sm:block">
+          <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
             <table className="w-full text-body-sm">
               <thead>
                 <tr className="bg-surface-raised text-left">
@@ -175,10 +182,20 @@ function ClientsPage() {
                       {client.company || <span className="text-muted-foreground/60">—</span>}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <Button variant="ghost" size="sm" onClick={() => setEditingClient(client)}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Edit ${client.name}`}
+                        onClick={() => setEditingClient(client)}
+                      >
                         Edit
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => setDeletingClient(client)}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Delete ${client.name}`}
+                        onClick={() => setDeletingClient(client)}
+                      >
                         Delete
                       </Button>
                     </td>

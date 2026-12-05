@@ -76,7 +76,7 @@ export function UpdateClientDialog({ open, onOpenChange, client }: UpdateClientD
         },
         onError: (error) => {
           if (error instanceof ApiError && error.status === 409) {
-            setError('email', { message: 'Email already exists' });
+            setError('email', { message: 'A client with this email already exists.' });
             return;
           }
           applyValidationIssues(error, setError);
@@ -96,38 +96,64 @@ export function UpdateClientDialog({ open, onOpenChange, client }: UpdateClientD
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-h2">Edit Client</DialogTitle>
+          <DialogTitle className="text-h2">Edit client</DialogTitle>
           <DialogDescription>Update client details.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="edit-client-name">Name</Label>
-            <Input id="edit-client-name" placeholder="Jane Doe" {...register('name')} />
-            {errors.name && <p className="text-caption text-error">{errors.name.message}</p>}
+            <Input
+              id="edit-client-name"
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? 'edit-client-name-error' : undefined}
+              placeholder="Jane Doe"
+              {...register('name')}
+            />
+            {errors.name && (
+              <p id="edit-client-name-error" className="text-caption text-error">
+                {errors.name.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="edit-client-email">Email</Label>
             <Input
               id="edit-client-email"
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? 'edit-client-email-error' : undefined}
               type="email"
               placeholder="jane@example.com"
               {...register('email')}
             />
-            {errors.email && <p className="text-caption text-error">{errors.email.message}</p>}
+            {errors.email && (
+              <p id="edit-client-email-error" className="text-caption text-error">
+                {errors.email.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="edit-client-company">
               Company <span className="text-muted-foreground">(optional)</span>
             </Label>
-            <Input id="edit-client-company" placeholder="Acme Inc." {...register('company')} />
-            {errors.company && <p className="text-caption text-error">{errors.company.message}</p>}
+            <Input
+              id="edit-client-company"
+              aria-invalid={!!errors.company}
+              aria-describedby={errors.company ? 'edit-client-company-error' : undefined}
+              placeholder="Acme Inc."
+              {...register('company')}
+            />
+            {errors.company && (
+              <p id="edit-client-company-error" className="text-caption text-error">
+                {errors.company.message}
+              </p>
+            )}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={updateClient.isPending || !isDirty}>
-              {updateClient.isPending ? 'Saving...' : 'Save Changes'}
+              {updateClient.isPending ? 'Saving…' : 'Save changes'}
             </Button>
           </DialogFooter>
         </form>

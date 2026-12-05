@@ -2,6 +2,7 @@ import { Navigate, Outlet, createFileRoute } from '@tanstack/react-router';
 import { useSession } from '@/lib/auth-client';
 import { useClients } from '@/hooks/clients/use-clients';
 import { usePortalProjects } from '@/hooks/portal/use-portal-projects';
+import { LoadingShell } from '@/components/loading-shell';
 
 function safeRedirect(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
@@ -28,11 +29,7 @@ function AuthLayout() {
   } = usePortalProjects(!!session);
 
   if (isPending || (session && (portalPending || clientsPending))) {
-    return (
-      <main className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-body text-muted-foreground">Loading...</p>
-      </main>
-    );
+    return <LoadingShell />;
   }
 
   if (session) {

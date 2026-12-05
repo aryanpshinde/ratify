@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { apiFetch, ApiError } from '@/lib/api';
+import { apiFetch, ApiError, apiErrorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
 async function acceptInvitation(token: string): Promise<{ projectId: string }> {
@@ -30,11 +30,10 @@ export function useAcceptInvitation() {
         return;
       }
       if (error instanceof ApiError && error.status === 401) {
-        toast.error('Please sign in to accept this invitation.');
+        toast.error('Sign in to accept this invitation.');
         return;
       }
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to accept. Please try again';
+      const message = apiErrorMessage(error, 'Failed to accept. Try again');
       toast.error('Failed to accept invitation', { description: message });
     },
   });

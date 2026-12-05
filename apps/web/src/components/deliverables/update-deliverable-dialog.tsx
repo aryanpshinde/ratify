@@ -72,7 +72,7 @@ export function UpdateDeliverableDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-h2">Edit Deliverable</DialogTitle>
+          <DialogTitle className="text-h2">Edit deliverable</DialogTitle>
           <DialogDescription>
             Update the title or description of this deliverable.
           </DialogDescription>
@@ -80,15 +80,34 @@ export function UpdateDeliverableDialog({
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="update-deliverable-title">Title</Label>
-            <Input id="update-deliverable-title" autoFocus {...register('title')} />
-            {errors.title && <p className="text-caption text-error">{errors.title.message}</p>}
+            <Input
+              id="update-deliverable-title"
+              aria-invalid={!!errors.title}
+              aria-describedby={errors.title ? 'update-deliverable-title-error' : undefined}
+              autoFocus
+              {...register('title')}
+            />
+            {errors.title && (
+              <p id="update-deliverable-title-error" className="text-caption text-error">
+                {errors.title.message}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="update-deliverable-description">Description</Label>
-            <Input id="update-deliverable-description" {...register('description')} />
+            <Input
+              id="update-deliverable-description"
+              aria-invalid={!!errors.description}
+              aria-describedby={
+                errors.description ? 'update-deliverable-description-error' : undefined
+              }
+              {...register('description')}
+            />
             {errors.description && (
-              <p className="text-caption text-error">{errors.description.message}</p>
+              <p id="update-deliverable-description-error" className="text-caption text-error">
+                {errors.description.message}
+              </p>
             )}
           </div>
 
@@ -97,7 +116,7 @@ export function UpdateDeliverableDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={updateDeliverable.isPending}>
-              {updateDeliverable.isPending ? 'Saving...' : 'Save Changes'}
+              {updateDeliverable.isPending ? 'Saving…' : 'Save changes'}
             </Button>
           </DialogFooter>
         </form>

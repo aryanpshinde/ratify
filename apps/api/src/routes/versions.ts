@@ -2,23 +2,17 @@ import { Hono } from 'hono';
 import { eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { deliverables, deliverableVersions } from '../db/schema.js';
-import { getSession } from '../lib/session.js';
+import { requireSession } from '../lib/session.js';
 import { requireProjectAccess } from '../lib/access.js';
-import { getUuidParam } from '../lib/params.js';
+import { requireUuidParam } from '../lib/params.js';
 import { getFileDownloadUrl } from '../lib/storage.js';
 
 const versionRoutes = new Hono();
 
 versionRoutes.get('/:id/download', async (c) => {
-  const session = await getSession(c);
-  if (!session) {
-    return c.json({ status: 'error', message: 'Unauthorized' }, 401);
-  }
+  const session = await requireSession(c);
 
-  const id = getUuidParam(c, 'id');
-  if (!id) {
-    return c.json({ status: 'error', message: 'Invalid id' }, 400);
-  }
+  const id = requireUuidParam(c, 'id');
 
   const [version] = await db
     .select({
@@ -35,17 +29,17 @@ versionRoutes.get('/:id/download', async (c) => {
     return c.json({ status: 'error', message: 'Version not found' }, 404);
   }
 
-  if (!version.fileKey) {
-    return c.json({ status: 'error', message: 'This version is an external link' }, 400);
-  }
-
   const access = await requireProjectAccess(db, version.projectId, session.user.id);
   if (!access) {
     return c.json({ status: 'error', message: 'Version not found' }, 404);
   }
 
-  if (!access.isOwner && access.role !== 'admin') {
+  if (!access.isOwner) {
     return c.json({ status: 'error', message: 'Forbidden' }, 403);
+  }
+
+  if (!version.fileKey) {
+    return c.json({ status: 'error', message: 'This version is an external link' }, 400);
   }
 
   try {

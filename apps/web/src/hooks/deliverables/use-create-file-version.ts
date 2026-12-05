@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DeliverableVersionResponse } from '@ratify/shared';
-import { ApiError, apiFetch } from '@/lib/api';
+import { ApiError, apiFetch, apiErrorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
 interface CreateFileVersionVariables {
@@ -39,8 +39,7 @@ export function useCreateFileVersion() {
         (error.status === 400 || error.status === 404 || error.status === 403)
       )
         return;
-      const message =
-        error instanceof ApiError ? error.message : 'Failed to upload file. Please try again';
+      const message = apiErrorMessage(error, 'Failed to upload file. Try again');
       toast.error('Failed to upload file', { description: message });
     },
   });
